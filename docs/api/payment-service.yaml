@@ -1,0 +1,185 @@
+openapi: 3.0.3
+
+info:
+  title: OneSeat Payment Service API
+  version: 1.0.0
+  description: >
+    REST API for idempotent payment processing and payment reconciliation.
+    This service uses a simulated payment provider.
+
+servers:
+  - url: http://localhost:8082
+    description: Local development
+
+tags:
+  - name: Payments
+
+paths:
+
+  /charges:
+    post:
+      tags:
+        - Payments
+      summary: Create or retrieve a charge
+      operationId: createCharge
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChargeRequest'
+      responses:
+        '200':
+          description: Existing charge returned for an idempotent replay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargeResponse'
+        '201':
+          description: Charge created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /charges/{bookingId}:
+    get:
+      tags:
+        - Payments
+      summary: Retrieve payment status for booking reconciliation
+      operationId: getChargeByBookingId
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Payment status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargeResponse'
+        '404':
+          description: No charge record exists for the booking
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+
+  parameters:
+
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Must equal bookingId.
+
+  schemas:
+
+    CreateChargeRequest:
+      type: object
+      required:
+        - bookingId
+        - amountCents
+      properties:
+        bookingId:
+          type: string
+          format: uuid
+        amountCents:
+          type: integer
+          format: int64
+          minimum: 1
+
+    ChargeResponse:
+      type: object
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        bookingId:
+          type: string
+          format: uuid
+        amountCents:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - SUCCEEDED
+            - FAILED
+            - TIMED_OUT
+        providerRef:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+
+  responses:
+
+    BadRequest:
+      description: Invalid charge request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Idempotency key reused with different request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    ServiceUnavailable:
+      description: Payment provider or dependency unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    InternalError:
+      description: Unexpected payment processing error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

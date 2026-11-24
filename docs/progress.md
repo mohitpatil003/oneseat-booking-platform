@@ -23,3 +23,8 @@ Next: Day 5 - database schema (booking_db, payment_db, notification_db), constra
 ## Day 5 (6 Nov 2026)
 Done: designed the tables, ownership, constraints and indexes for booking_db, payment_db and notification_db in docs/database-schema.md; drafted the REST endpoint inventory in docs/api/endpoints.md.
 Next: Day 6 - OpenAPI specification per service, Kafka event catalog, sequence diagrams and failure-mode table.
+
+## Day 6 (7 Nov 2026)
+
+Done: OpenAPI specifications for booking-service and payment-service, Kafka event catalogue with topic, key, schema, retries and DLQ, five sequence diagrams covering hold, confirm, payment failure, hold expiry and stale PENDING reconciliation, and failure-mode table for Redis, PostgreSQL, Kafka, payment-service and notification-service.
+Next: Day 7 - five Architecture Decision Records (ADRs), scope review and Week 1 retrospective.
