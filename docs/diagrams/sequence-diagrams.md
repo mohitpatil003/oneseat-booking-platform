@@ -45,7 +45,7 @@ sequenceDiagram
     participant P as Payment Service
 
     User->>B: POST /bookings/confirm
-    Note over B: Validate Idempotency-Key and request hash
+    B->>B: Validate Idempotency-Key and request hash
 
     B->>R: Validate hold token, owner and remaining TTL
     R-->>B: Valid hold
@@ -56,22 +56,45 @@ sequenceDiagram
     DB-->>B: Booking transaction committed
 
     B->>P: POST /charges (bookingId as Idempotency-Key)
-    P->>P: Execute idempotent simulated payment
-    P-->>B: SUCCEEDED
 
-    B->>DB: Transaction: CONFIRMED + outbox event
-    DB-->>B: Transaction committed
+    alt Payment SUCCEEDED
+        P-->>B: SUCCEEDED
+        B->>DB: Transaction: CONFIRMED + outbox event
+        DB-->>B: Transaction committed
+        B->>R: Release temporary hold
+        B-->>User: 201 Booking CONFIRMED
 
-    B->>R: Release temporary hold
-    B-->>User: Booking CONFIRMED
+    else Definitive payment FAILED
+        P-->>B: FAILED
+        B->>DB: Transaction: FAILED + release seat claims
+        DB-->>B: Transaction committed
+        B->>R: Release temporary hold
+        B-->>User: Booking FAILED
+
+    else Payment PROCESSING or TIMED_OUT
+        P-->>B: PROCESSING or TIMED_OUT
+        Note over B,DB: Keep booking PENDING and retain seat claims
+        B-->>User: 202 Booking PENDING
+
+    else Booking service HTTP timeout
+        P--xB: Response not received within 3 seconds
+        Note over B,DB: Keep booking PENDING and retain seat claims
+        B-->>User: 202 Booking PENDING
+    end
+
+    Note over B,P: Reconciliation obtains the definitive payment result later
+    Note over DB: Booking confirmation and outbox insertion are atomic
 ```
 
 Notes:
 
-- Repeated confirmation with the same key and same body returns the original result.
-- Same key with a different request body returns HTTP 409.
-- Booking confirmation must never create a second charge.
-- Booking status and outbox event must be committed together.
+- The same Idempotency-Key and request body return the original result.
+- The same key with a different request body returns HTTP 409.
+- Payment retries use bookingId as the payment idempotency key.
+- A timeout must not automatically release the booking-seat claims.
+- A definitive FAILED result releases the claims transactionally.
+- A successful booking confirmation and its outbox event are committed in the same booking_db transaction.
+
 
 ## 3. Payment Failure
 
@@ -82,25 +105,33 @@ sequenceDiagram
     participant DB as booking_db
     participant R as Redis
 
-    B->>P: POST /charges
-    P->>P: Execute simulated payment
-    P-->>B: Definitive FAILED result
+    B->>P: POST /charges (bookingId as Idempotency-Key)
 
-    B->>DB: Transaction: mark booking FAILED
-    B->>DB: Release booking_seats claims
-    DB-->>B: Transaction committed
+    alt Definitive payment failure
+        P-->>B: FAILED
+        B->>DB: Transaction: mark FAILED and release booking_seats
+        DB-->>B: Transaction committed
+        B->>R: Release temporary hold
+        R-->>B: Hold released
 
-    B->>R: Release temporary hold
-    R-->>B: Hold released
+    else Payment outcome unresolved
+        P-->>B: PROCESSING or TIMED_OUT
+        Note over B,DB: Keep booking PENDING and retain seat claims
+        B->>B: Schedule or retry reconciliation
+
+    else Payment request timeout
+        P--xB: No response within configured timeout
+        Note over B,DB: Do not assume payment failed
+        B->>B: Keep booking PENDING
+    end
 ```
 
 Notes:
 
-- Definitive payment failure changes the booking to FAILED.
-- FAILED bookings no longer claim seats.
-- Release of the booking-seat claims must be transactional.
-- Ambiguous transport timeout is not a definitive payment failure.
-- Unknown outcomes remain PENDING until reconciled.
+- Only a definitive FAILED result releases booking-seat claims.
+- PROCESSING and TIMED_OUT are non-final payment states.
+- An HTTP timeout from booking-service does not prove that payment failed.
+- Reconciliation must be safe to execute repeatedly.
 
 ## 4. Hold Expiry
 
@@ -134,6 +165,7 @@ Notes:
 - CONFIRMED bookings remain SOLD.
 - Seats without active claims become AVAILABLE.
 
+
 ## 5. Stale PENDING Reconciliation
 
 ```mermaid
@@ -149,29 +181,41 @@ sequenceDiagram
     B->>DB: Query stale PENDING records
     DB-->>B: Return booking IDs
 
-    B->>P: GET /charges/{bookingId}
-    P-->>B: Return payment status
+    loop For each stale booking
+        B->>P: GET /charges/{bookingId}
 
-    alt Payment SUCCEEDED
-        B->>DB: Transaction: CONFIRMED + outbox event
-        DB-->>B: Commit successful
-        B->>R: Release temporary hold
-        Note over K: Outbox publisher later publishes booking.confirmed
-    else Payment FAILED
-        B->>DB: Transaction: FAILED + release seat claims
-        B->>R: Release temporary hold
-    else No charge confirmed and expiry policy reached
-        B->>DB: Transaction: EXPIRED + release seat claims
-        B->>R: Release temporary hold
-    else Payment outcome unknown
-        B->>DB: Keep booking PENDING
-        Note over B,P: Retry reconciliation later
+        alt Payment SUCCEEDED
+            P-->>B: SUCCEEDED
+            B->>DB: Transaction: CONFIRMED + outbox event
+            DB-->>B: Transaction committed
+            B->>R: Release temporary hold
+
+        else Payment FAILED
+            P-->>B: FAILED
+            B->>DB: Transaction: FAILED + release seat claims
+            DB-->>B: Transaction committed
+            B->>R: Release temporary hold
+
+        else Payment PROCESSING or TIMED_OUT
+            P-->>B: Unresolved payment status
+            Note over B,DB: Keep PENDING and retain seat claims
+
+        else No payment record found
+            P-->>B: 404 Not Found
+            B->>P: POST /charges using the same bookingId and Idempotency-Key
+            P-->>B: Existing operation or new durable operation
+            Note over B,DB: Do not mark FAILED or EXPIRED based on 404 alone
+            Note over B,DB: Keep PENDING until the result is definitive
+        end
     end
+
+    Note over DB,K: Outbox publisher later publishes booking.confirmed
 ```
 
 Notes:
 
-- Reconciliation must be idempotent.
-- Concurrent sweepers must not process the same state transition twice.
-- An unknown payment result must not release the seat claim.
+- Reconciliation is idempotent.
+- Concurrent sweepers must not apply the same state transition twice.
+- A missing payment record must be handled using the same payment idempotency key.
+- An unresolved payment result must never release the seat claim.
 - The outbox publisher handles eventual Kafka delivery.

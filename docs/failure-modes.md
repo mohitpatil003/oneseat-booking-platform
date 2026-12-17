@@ -36,9 +36,12 @@ The main goals are:
 ### Redis down
 
 - Redis may lose temporary hold keys after restart.
-- Missing holds must cause confirmation to be rejected.
-- Uncommitted temporary holds become available again.
-- Existing CONFIRMED booking claims remain protected by PostgreSQL.
+- Missing holds must cause new confirmation attempts using those holds to be rejected.
+- Temporary holds that existed only in Redis become unavailable for further confirmation.
+- Seats without active booking-seat claims become AVAILABLE.
+- Existing PENDING and CONFIRMED booking-seat claims remain protected by PostgreSQL.
+- A PENDING booking must remain protected even if its original Redis hold key no longer exists.
+- Releasing an old hold must never affect a newer hold owned by another user.
 
 ### Duplicate operations
 
@@ -85,6 +88,9 @@ The main goals are:
 - Outbox rows accumulate in booking_db.
 - Publisher retries with bounded backoff.
 - Booking confirmation remains independent of notification delivery.
+- Notification-service uses bounded in-consumer retries with 1, 2 and 4 second backoff delays, as defined in docs/events.md.
+- The affected partition is delayed during the retry sequence.
+- The original Kafka offset is not committed until successful notification processing or successful DLQ publication.
 
 ### Kafka down
 
@@ -117,6 +123,21 @@ The main goals are:
 - Do not assume payment failed merely because the service is unavailable.
 - Keep an uncertain booking PENDING.
 - Reconcile payment status after recovery using GET /charges/{bookingId}.
+
+### Payment state lifecycle
+
+- Payment-service persists PROCESSING before executing the simulated payment.
+- PROCESSING means the payment operation is in progress.
+- TIMED_OUT means the outcome is unresolved; it is not proof that no charge occurred.
+- SUCCEEDED is a definitive successful payment result.
+- FAILED is a definitive failure result where no charge was made.
+- PROCESSING and TIMED_OUT may transition to SUCCEEDED or FAILED after reconciliation.
+- SUCCEEDED and FAILED are final states and must not be overwritten by a stale retry.
+- Booking-service keeps the booking PENDING and retains its booking-seat claims while payment is PROCESSING or TIMED_OUT.
+- A transport timeout from booking-service does not automatically change payment-service's persisted status.
+- If GET /charges/{bookingId} returns 404, booking-service safely retries POST /charges with the same bookingId and Idempotency-Key.
+- Repeated payment requests must never initiate a second charge for the same booking ID.
+- Reconciliation operations must be safe to execute more than once.
 
 ### Duplicate payment requests
 

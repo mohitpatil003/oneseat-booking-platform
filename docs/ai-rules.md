@@ -9,7 +9,11 @@ Stack: Java 21, Spring Boot 3, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Write the failing test first, then the minimal code. Do not touch unrelated files.
 - Read docs/requirements.md before implementing a story. One change per user story or task.
 - booking_db (Postgres) is the source of truth for sold seats. Redis holds only temporary seat holds.
-- Confirm and payment are idempotent through the Idempotency-Key header.
+- Booking confirmation is idempotent using the client-supplied Idempotency-Key header. The same key and request body return the original result; the same key with a different request body returns HTTP 409.
+- Payment-service uses bookingId as its payment idempotency key. Repeated requests with the same booking ID return the existing payment operation and must never initiate a second charge.
+- Payment-service persists PROCESSING before invoking the simulated payment provider.
+- PROCESSING and TIMED_OUT are unresolved, non-final payment states. An ambiguous timeout must not be treated as definitive payment failure.
+- Booking-service retains active booking-seat claims until payment reconciliation establishes SUCCEEDED or definitive FAILED.
 - Package roots: com.oneseat.booking, com.oneseat.payment, com.oneseat.notification.
 - Each service is a standalone Maven project with its own pom.xml and mvnw; no parent pom, no shared library.
 - Each service owns its database; never read tables of another service or import its classes.

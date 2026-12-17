@@ -125,23 +125,52 @@ The outbox row is inserted in the same transaction that confirms the booking. A 
 
 ### `payments`
 
-Stores the simulated charge result. Payment-service owns this table; `booking_id` is an external identifier and has no foreign key to `booking_db`.
+Stores the simulated charge operation. Payment-service owns this table. `booking_id` is an external identifier and has no foreign key to booking_db.
 
 | Column | Purpose |
 |---|---|
 | `id` | Primary key (UUID) |
 | `booking_id` | Booking identifier supplied by booking-service |
 | `idempotency_key` | Charge idempotency key; booking ID is used as the key |
-| `request_hash` | Detects reuse of the key with a different charge request |
+| `request_hash` | Detects reuse of the key with different charge request data |
 | `amount_cents` | Charge amount in minor currency units |
-| `status` | `SUCCEEDED`, `FAILED` or `TIMED_OUT` |
+| `status` | `PROCESSING`, `SUCCEEDED`, `FAILED` or `TIMED_OUT` |
 | `provider_ref` | Simulated provider reference, when available |
 | `created_at` | Creation timestamp |
 | `updated_at` | Last status/update timestamp |
 
-Constraints: unique `booking_id`; unique `idempotency_key`; amount must be non-negative; status restricted to the defined values. A repeated charge for the same booking returns the stored result instead of creating another charge. A repeated key with a different request hash is rejected.
+Constraints:
 
-`GET /charges/{bookingId}` is used by booking-service to reconcile a stale `PENDING` booking. A transport timeout alone must not be treated as proof that no charge happened; the stored payment result is checked through the payment API.
+- Unique `booking_id`.
+- Unique `idempotency_key`.
+- `amount_cents` must be greater than zero.
+- Status must be one of the four defined values.
+- A repeated charge for the same booking returns the existing payment operation instead of starting another charge.
+- Reusing the same idempotency key with a different request hash returns a conflict.
+
+Payment lifecycle:
+
+- `PROCESSING`: Payment operation has been durably created and is being executed. This is not a final state.
+- `SUCCEEDED`: Payment has definitively succeeded. This is a final state.
+- `FAILED`: Payment has definitively failed and no charge was made. This is a final state.
+- `TIMED_OUT`: Payment processing did not produce a definitive result within the configured timeout. This is not a final state; the payment must be reconciled.
+
+Processing rules:
+
+- Payment-service persists the PROCESSING record before invoking the simulated payment provider.
+- Payment-service uses a unique booking_id and idempotency_key to prevent concurrent duplicate charge operations.
+- Repeated requests with the same booking ID and request hash return the existing operation, including PROCESSING or TIMED_OUT.
+- Repeated requests must never start a second charge for the same booking ID.
+- A payment in TIMED_OUT must be reconciled to determine whether it ultimately SUCCEEDED or FAILED.
+- A transport timeout between booking-service and payment-service does not automatically change the persisted payment status.
+- GET /charges/{bookingId} returns the persisted payment state.
+- Booking-service retains the PENDING booking and its active seat claims until a definitive payment outcome is established.
+
+Reconciliation:
+
+`GET /charges/{bookingId}` is used by booking-service to reconcile stale PENDING bookings.
+
+A transport timeout alone must not be treated as proof that no charge happened. If the GET request returns 404, booking-service retries POST /charges with the same booking ID and idempotency key. Payment-service must return or create only one durable payment operation for that booking.
 
 ## 5. notification_db
 

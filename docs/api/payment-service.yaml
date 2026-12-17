@@ -33,13 +33,20 @@ paths:
               $ref: '#/components/schemas/CreateChargeRequest'
       responses:
         '200':
-          description: Existing charge returned for an idempotent replay
+          description: >
+            Existing payment operation returned for an idempotent
+            replay. The status may be PROCESSING, SUCCEEDED, FAILED
+            or TIMED_OUT. A replay must not start another charge.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChargeResponse'
         '201':
-          description: Charge created
+          description: >
+            New durable payment operation created. The payment is
+            persisted before the simulated provider is invoked.
+            The returned status may be PROCESSING, SUCCEEDED,
+            FAILED or TIMED_OUT.
           content:
             application/json:
               schema:
@@ -68,14 +75,25 @@ paths:
             format: uuid
         - $ref: '#/components/parameters/CorrelationId'
       responses:
+
         '200':
-          description: Payment status retrieved
+          description: >
+            Payment operation retrieved. PROCESSING and TIMED_OUT
+            are unresolved states. Booking-service must retain
+            the booking as PENDING until SUCCEEDED or definitive
+            FAILED is established.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChargeResponse'
+
         '404':
-          description: No charge record exists for the booking
+          description: >
+            No durable payment record exists at the time of lookup.
+            This response alone must not cause booking-service to
+            mark the booking FAILED or EXPIRED. Booking-service
+            should safely retry POST /charges with the same
+            bookingId and Idempotency-Key.
           content:
             application/json:
               schema:
@@ -133,7 +151,13 @@ components:
           format: int64
         status:
           type: string
+          description: >
+            PROCESSING means the payment is executing.
+            TIMED_OUT means the outcome is unresolved and requires
+            reconciliation. Neither status is a definitive failure.
+            Only SUCCEEDED and FAILED are final states.
           enum:
+            - PROCESSING
             - SUCCEEDED
             - FAILED
             - TIMED_OUT

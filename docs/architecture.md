@@ -326,14 +326,18 @@ classDiagram
         PaymentStatus status
         String providerRef
         Instant createdAt
+        Instant updatedAt
     }
     class PaymentStatus {
         <<enumeration>>
+        PROCESSING
         SUCCEEDED
         FAILED
         TIMED_OUT
     }
+
     Payment --> PaymentStatus
+
 ```
 
 `Payment.idempotencyKey` uses the booking ID as its idempotency key. A repeated request for the same booking ID must return the stored payment instead of charging again.
@@ -355,7 +359,7 @@ classDiagram
 - Hold exists only in Redis, as a key with a five-minute TTL. It is not stored in PostgreSQL.
 - `booking_seats` stores one row per seat in a booking. The partial unique index on `(event_id, seat_id)` where `released_at IS NULL` permits only one active claim. `PENDING` and `CONFIRMED` rows remain active; `FAILED` and `EXPIRED` rows are released by setting `released_at` in the same transaction as the status change.
 - Booking confirmation idempotency is scoped by `(endpoint, idempotency_key)`. Reusing the same key and endpoint with a different request body is rejected.
-- Payment is idempotent by booking ID. Payment-service returns the stored result for a repeated booking ID and does not create another charge.
+- Payment is idempotent by booking ID. Payment-service creates and persists a PROCESSING record before executing the simulated payment. Repeated requests with the same booking ID and request hash return the existing payment operation without creating another charge. A different request hash returns HTTP 409. TIMED_OUT is an unresolved, non-final state and must be reconciled before booking-seat claims are released.
 - The booking confirmation and its outbox event are committed in the same booking_db transaction.
 - `ProcessedEvent` makes notification consumption idempotent. A repeat of the same event ID and topic is ignored.
 - Each service owns its database. There are no cross-database foreign keys.
