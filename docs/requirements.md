@@ -39,9 +39,9 @@ As an attendee, I want to confirm my held seats with an Idempotency-Key so that 
 - Confirming with less than 10 seconds of hold time left is rejected.
 
 ### US-4 Handle payment failure (Attendee)
-As an attendee, I want failed payments to free my seats without
-charging me so that I can try again.
+As an attendee, I want failed payments to free my seats without charging me so that I can try again.
 - If payment succeeds, the booking is marked CONFIRMED.
+- If payment definitively fails, the booking is marked FAILED and its booking-seat claims are released in the same database transaction.
 - A payment is never charged twice for the same booking.
 - PROCESSING and TIMED_OUT are non-final payment states. The booking remains PENDING while the payment outcome is unresolved.
 - Only SUCCEEDED or definitive FAILED payment outcomes can move the booking out of PENDING.

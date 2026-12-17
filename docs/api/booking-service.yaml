@@ -47,6 +47,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /events/{eventId}/seats:
     get:
@@ -142,7 +144,7 @@ paths:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'
         '403':
-          description: Caller does not own the hold
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -177,7 +179,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/BookingResponse'
         '201':
-          description: Booking created and confirmed
+          description: >
+            Booking resource created. The returned status is CONFIRMED when
+            payment succeeds or FAILED when payment definitively fails.
+            If the payment outcome is unresolved, the booking remains
+            PENDING and the API returns 202.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'

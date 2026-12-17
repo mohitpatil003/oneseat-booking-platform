@@ -69,7 +69,7 @@ sequenceDiagram
         B->>DB: Transaction: FAILED + release seat claims
         DB-->>B: Transaction committed
         B->>R: Release temporary hold
-        B-->>User: Booking FAILED
+        B-->>User: 201 Booking FAILED
 
     else Payment PROCESSING or TIMED_OUT
         P-->>B: PROCESSING or TIMED_OUT

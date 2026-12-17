@@ -65,7 +65,7 @@ Stores the booking and its lifecycle status.
 | `created_at` | Creation timestamp |
 | `updated_at` | Last status/update timestamp |
 
-Constraints: foreign key to `events`; status restricted to the four defined values; amount must be non-negative; unique `(id, event_id)` to support the composite reference from `booking_seats`.
+Constraints: foreign key to `events`; status restricted to the four defined values; amount must be greater than zero; unique `(id, event_id)` to support the composite reference from `booking_seats`.
 
 ### `booking_seats`
 
