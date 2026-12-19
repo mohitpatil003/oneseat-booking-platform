@@ -3,12 +3,9 @@
 
 ## 1. Purpose
 
-This document defines the Kafka topics, event keys, message schemas,
-producer and consumer responsibilities, retry policy and dead-letter
-handling used by OneSeat.
+This document defines the Kafka topics, event keys, message schemas, producer and consumer responsibilities, retry policy and dead-letter handling used by OneSeat.
 
-Kafka is used for asynchronous communication between booking-service
-and notification-service.
+Kafka is used for asynchronous communication between booking-service and notification-service.
 
 Booking confirmation must not depend on notification-service availability.
 
@@ -36,9 +33,7 @@ Booking confirmation must not depend on notification-service availability.
 6. Notification-service consumes the event.
 7. Consumer processes the notification and records the event ID.
 
-The outbox publisher may publish an event more than once if Kafka
-acknowledges a message but the publisher crashes before recording
-the acknowledgement in PostgreSQL.
+The outbox publisher may publish an event more than once if Kafka acknowledges a message but the publisher crashes before recording the acknowledgement in PostgreSQL.
 
 Consumers must therefore be idempotent.
 
@@ -56,9 +51,7 @@ notification-service.
 
 bookingId.
 
-All messages for the same booking use the same Kafka key.
-Kafka routes the same key to the same partition, preserving
-partition order for that key.
+All messages for the same booking use the same Kafka key. Kafka routes the same key to the same partition, preserving partition order for that key.
 
 ### Purpose
 
@@ -105,8 +98,7 @@ Notifies the attendee after a booking is successfully confirmed.
 
 The initial event contract is version 1.
 
-Future incompatible schema changes must introduce a new event version
-and a migration or compatibility strategy.
+Future incompatible schema changes must introduce a new event version and a migration or compatibility strategy.
 
 Consumers must ignore unknown optional fields.
 
@@ -124,8 +116,7 @@ Notification-service uses bounded in-consumer retries for transient failures.
 | Retry 3 | 4 seconds |
 | After maximum retries | Send to DLQ |
 
-The initial policy allows one initial attempt and three retries.
-The delays and maximum attempts must be configurable.
+The initial policy allows one initial attempt and three retries. The delays and maximum attempts must be configurable.
 
 ### Retry implementation
 
@@ -159,8 +150,7 @@ The DLQ record must preserve:
 
 DLQ messages require investigation before replay.
 
-Replaying a message must preserve its original event ID so
-consumer idempotency remains effective.
+Replaying a message must preserve its original event ID so consumer idempotency remains effective.
 
 ## 8. Consumer Idempotency
 
@@ -181,25 +171,19 @@ Processing rules:
 5. Record the event as processed.
 6. Commit the Kafka offset only after successful processing.
 
-The notification operation and processed-event record should be
-committed atomically where possible.
+The notification operation and processed-event record should be committed atomically where possible.
 
-If notification delivery is external and cannot participate in the
-database transaction, use a stable notification idempotency key or
-document the remaining delivery limitation.
+If notification delivery is external and cannot participate in the database transaction, use a stable notification idempotency key or document the remaining delivery limitation.
 
 ## 9. Ordering Guarantees
 
 Kafka guarantees ordering within a partition, not across partitions.
 
-Using bookingId as the message key keeps messages for the same
-booking on the same partition.
+Using bookingId as the message key keeps messages for the same booking on the same partition.
 
-The initial system publishes one business event type:
-booking.confirmed.
+The initial system publishes one business event type:booking.confirmed.
 
-If future event types are added, consumers must validate event
-identity and version before applying state changes.
+If future event types are added, consumers must validate event identity and version before applying state changes.
 
 ## 10. Failure Handling
 

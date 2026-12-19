@@ -54,7 +54,7 @@ flowchart LR
         ndb[("notification_db")]
     end
 
-    redis[("Redis: seat holds, rate limits")]
+    Redis[("Redis: temporary seat holds")]
     kafka[["Kafka: booking.confirmed, booking.confirmed.dlq"]]
 
     client -->|"REST"| b_api
@@ -388,18 +388,14 @@ and failure-handling behavior for OneSeat.
 - Kafka messages carry the correlation ID in their event envelope.
 - Booking confirmation requires an Idempotency-Key.
 - Payment-service uses booking ID as its idempotency key.
-- Payment timeouts with unknown outcomes are reconciled instead of
-  automatically marking bookings FAILED.
+- Payment timeouts with unknown outcomes are reconciled instead of automatically marking bookings FAILED.
 
 ### Booking and payment state consistency
 
-A booking is marked CONFIRMED only after a successful payment result
-is established and the booking database transaction commits.
+A booking is marked CONFIRMED only after a successful payment result is established and the booking database transaction commits.
 
 A definitive payment failure releases the active booking-seat claims.
 
-An ambiguous payment outcome keeps the booking PENDING until
-reconciliation establishes the result.
+An ambiguous payment outcome keeps the booking PENDING until reconciliation establishes the result.
 
-The booking-seat unique constraint remains the final database
-protection against duplicate active seat claims.
+The booking-seat unique constraint remains the final database protection against duplicate active seat claims.

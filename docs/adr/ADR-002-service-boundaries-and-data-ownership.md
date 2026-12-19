@@ -65,32 +65,22 @@ Port: 8083
 
 ### Why holds and bookings stay together
 
-Hold management and booking management remain inside
-booking-service.
+Hold management and booking management remain inside booking-service.
 
-Both participate in the same seat reservation lifecycle.
-Separating them would introduce additional network calls and
-consistency problems when converting temporary holds into
-durable booking-seat claims.
+Both participate in the same seat reservation lifecycle. Separating them would introduce additional network calls and consistency problems when converting temporary holds into durable booking-seat claims.
 
-Keeping them together allows booking-service to coordinate
-Redis holds and booking database transactions.
+Keeping them together allows booking-service to coordinate Redis holds and booking database transactions.
 
 ## Consequences
 
 - Each service has clear ownership of its data.
 - Service boundaries reduce direct database coupling.
 - Independent deployment and testing become possible.
-- Three services introduce additional infrastructure and
-  operational complexity.
-- Booking-service remains responsible for coordinating
-  temporary holds and durable seat claims.
+- Three services introduce additional infrastructure and operational complexity.
+- Booking-service remains responsible for coordinating temporary holds and durable seat claims.
 
 ## Alternatives Considered
 
-- A single monolithic service: rejected for this project's
-  service-boundary and independent ownership goals.
-- A separate hold-service: rejected because holds and bookings
-  share the same seat reservation lifecycle.
-- Shared database across services: rejected because it creates
-  direct data coupling.
+- A single monolithic service: rejected for this project's service-boundary and independent ownership goals.
+- A separate hold-service: rejected because holds and bookings share the same seat reservation lifecycle.
+- Shared database across services: rejected because it creates direct data coupling.

@@ -1,3 +1,4 @@
+
 # OneSeat
 
 **A seat is sold exactly once, even when thousands of users compete for it.**
@@ -5,6 +6,10 @@
 OneSeat is a backend-focused event seat-booking platform designed to handle concurrent reservations safely, prevent overselling, and avoid duplicate payment operations.
 
 The project focuses on backend engineering concepts such as concurrency control, database constraints, idempotency, distributed service communication, failure recovery, and performance testing.
+
+> **Project status:** Architecture and design documentation completed through Day 7. Backend implementation starts on Day 8.
+
+---
 
 ## Problem Statement
 
@@ -31,6 +36,8 @@ OneSeat is designed to address these problems through temporary seat holds, dura
 
 ## Technology Stack
 
+The following technologies form the planned implementation stack.
+
 | Category | Technology |
 |---|---|
 | Language | Java 21 |
@@ -46,6 +53,8 @@ OneSeat is designed to address these problems through temporary seat holds, dura
 | Containerization | Docker |
 | Orchestration | Kubernetes |
 | CI/CD | GitHub Actions |
+
+---
 
 ## Architecture Overview
 
@@ -72,7 +81,7 @@ A single PostgreSQL container will host the three separate databases during loca
 - A circuit breaker protects the booking workflow from repeated calls to an unhealthy payment-service.
 - booking-service publishes booking confirmation events through Kafka using the transactional outbox pattern.
 - notification-service consumes booking confirmation events from Kafka.
-- Inter-service REST requests carry an X-Correlation-Id header.
+- Inter-service REST requests carry an `X-Correlation-Id` header.
 
 ### Architecture Diagram
 
@@ -97,7 +106,7 @@ flowchart LR
     PaymentDB[("payment_db")]
     NotificationDB[("notification_db")]
 
-    Redis[("Redis")]
+    Redis[("Redis: temporary seat holds")]
     Kafka[["Kafka"]]
 
     Client --> BookingAPI
@@ -109,3 +118,301 @@ flowchart LR
     Outbox --> Kafka
     Kafka --> Consumer
     Consumer --> NotificationDB
+```
+
+---
+
+## Core Design Decisions
+
+### 1. Seat Reservation and Concurrency Control
+
+Redis is used for temporary seat holds, while PostgreSQL remains the source of truth for durable seat ownership.
+
+- A user can hold a maximum of four seats per request.
+- Each temporary hold lasts five minutes.
+- Seat holds are all-or-nothing: if any requested seat is unavailable, none of the seats are held.
+- Redis operations must prevent two users from acquiring the same temporary hold.
+- PostgreSQL uses an active booking-seat constraint to prevent the same seat from being claimed by multiple bookings.
+
+The `booking_seats` table uses a partial unique index on `(event_id, seat_id)` where `released_at IS NULL`.
+
+`PENDING` and `CONFIRMED` bookings retain their active database seat claims. `FAILED` and `EXPIRED` bookings release their claims transactionally.
+
+Redis expiration alone must never make a seat available if an active database booking-seat claim still exists.
+
+### 2. Booking Confirmation and Idempotency
+
+Booking confirmation requires an `Idempotency-Key`.
+
+- Repeating a request with the same key and same request body returns the original result.
+- Reusing the same key with a different request body is rejected.
+- A booking must not initiate duplicate payment operations when a client retries.
+- Idempotency records are persisted in booking-service's database.
+
+Payment-service uses `bookingId` as its payment idempotency key. Repeated requests for the same booking must return the stored payment operation rather than initiate another charge.
+
+### 3. Payment Failure and Uncertain Outcomes
+
+OneSeat uses a simulated payment provider. No real money is moved.
+
+Payment-service persists a `PROCESSING` operation before executing the simulated payment.
+
+Payment states:
+
+| Status | Meaning |
+|---|---|
+| `PROCESSING` | Payment operation is in progress |
+| `TIMED_OUT` | Payment outcome is unresolved |
+| `SUCCEEDED` | Payment definitively succeeded |
+| `FAILED` | Payment definitively failed |
+
+`PROCESSING` and `TIMED_OUT` are unresolved states, not proof of payment failure.
+
+When the payment outcome is uncertain:
+
+- The booking remains `PENDING`.
+- Its active database seat claims remain protected.
+- Booking-service reconciles the payment using `GET /charges/{bookingId}`.
+- If the payment service returns `404`, booking-service safely retries `POST /charges` using the same booking ID and idempotency key.
+- A booking moves out of `PENDING` only after a definitive `SUCCEEDED` or `FAILED` result.
+
+A payment timeout must never automatically release the seats or cause a second payment operation.
+
+### 4. Transactional Outbox
+
+Booking confirmation and outbox event creation happen in the same booking database transaction.
+
+This prevents a confirmed booking from being committed without its corresponding event being recorded for publication.
+
+The outbox publisher sends pending events to Kafka. If Kafka is unavailable, unpublished events remain in the database and can be published after recovery.
+
+### 5. Kafka Consumer Reliability
+
+The notification-service consumes the `booking.confirmed` event.
+
+- Kafka message key: `bookingId`.
+- Consumer idempotency is maintained using the `processed_events` table.
+- The consumer uses bounded retries with delays of 1, 2 and 4 seconds.
+- After the maximum retry attempts, the event is sent to `booking.confirmed.dlq`.
+- The original Kafka offset is committed only after successful processing or successful DLQ publication.
+- The original event ID is preserved during DLQ replay.
+
+The initial retry design accepts partition blocking while a message is being retried.
+
+---
+
+## Booking Lifecycle
+
+### Booking Statuses
+
+| Status | Meaning |
+|---|---|
+| `PENDING` | Booking created; payment outcome not yet definitive |
+| `CONFIRMED` | Payment succeeded and booking confirmed |
+| `FAILED` | Payment definitively failed |
+| `EXPIRED` | Booking expired according to the defined booking rules |
+
+### High-Level Confirmation Flow
+
+1. The client requests a temporary hold for one to four seats.
+2. booking-service validates availability and creates the temporary Redis hold.
+3. The client submits a booking confirmation request with the hold token and `Idempotency-Key`.
+4. booking-service validates hold ownership and remaining hold time.
+5. booking-service creates the `PENDING` booking and durable seat claims.
+6. booking-service calls payment-service through REST.
+7. Payment-service processes the simulated payment idempotently.
+8. A definitive successful payment result moves the booking to `CONFIRMED`.
+9. A definitive failed payment result moves the booking to `FAILED` and releases its seat claims.
+10. An uncertain payment result leaves the booking `PENDING` until reconciliation establishes the final outcome.
+11. Booking confirmation and the outbox event are committed together.
+12. The outbox publisher sends `booking.confirmed` to Kafka.
+13. notification-service consumes and processes the event idempotently.
+
+---
+
+## Non-Functional Requirements
+
+These are provisional engineering targets to be measured during implementation and performance testing. They are not achieved or verified results.
+
+| Area | Target |
+|---|---|
+| Seat correctness | Zero oversold seats in concurrency and load tests |
+| Payment correctness | Zero duplicate charges |
+| Hold latency | p95 under 300 ms |
+| Confirm latency | p95 under 500 ms for healthy simulated payment processing |
+| Availability latency | p95 under 150 ms |
+| Throughput | 1,000 or more requests per second sustained for 60 seconds |
+| Idempotency | 100% of retries with the same key return the original result |
+| Recovery | Stalled work resumes within 30 seconds of dependency recovery |
+| Seat availability | Seats without active database booking claims become available within 1 second after temporary hold expiry |
+
+Performance targets will be measured on a single 8 GB laptop acting as both client and server. Hardware details will be recorded with every performance result, so measurements are interpreted in their test environment.
+
+For the complete requirements, assumptions, risks and verification plan, see [`docs/requirements.md`](docs/requirements.md).
+
+---
+
+## API Overview
+
+The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](docs/api/endpoints.md).
+
+### booking-service — Port 8081
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/events` | Create an event and generate its seats |
+| `GET` | `/events/{eventId}/seats` | Retrieve seat availability |
+| `POST` | `/events/{eventId}/holds` | Hold one to four seats |
+| `DELETE` | `/holds/{holdToken}` | Release a temporary hold |
+| `POST` | `/bookings/confirm` | Confirm a booking and initiate payment |
+| `GET` | `/bookings/{bookingId}` | Retrieve booking status |
+
+### payment-service — Port 8082
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/charges` | Create or return the stored payment result |
+| `GET` | `/charges/{bookingId}` | Retrieve payment status for reconciliation |
+
+### notification-service — Port 8083
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/actuator/health` | Report service health |
+
+---
+
+## Kafka Event
+
+The initial event contract is `booking.confirmed`.
+
+**Producer:** booking-service  
+**Consumer:** notification-service  
+**Topic:** `booking.confirmed`  
+**Message key:** `bookingId`  
+**Dead-letter topic:** `booking.confirmed.dlq`
+
+The event includes:
+
+- `eventId`
+- `eventType`
+- `eventVersion`
+- `occurredAt`
+- `correlationId`
+- Booking details, including `bookingId`, `userId`, `eventId`, `seatIds` and `amountCents`
+
+The event catalogue, payload schema, retry policy and consumer rules are documented in [`docs/events.md`](docs/events.md).
+
+---
+
+## Testing Strategy
+
+Testing will focus on correctness, concurrency, idempotency, failure recovery and performance.
+
+Planned verification includes:
+
+- Unit tests using JUnit 5 and Mockito.
+- Integration tests using Testcontainers.
+- Concurrent seat-hold tests to verify all-or-nothing reservation behavior.
+- Database constraint tests to verify that seats cannot be claimed by multiple active bookings.
+- Booking confirmation retry tests using the same and different idempotency keys.
+- Payment tests covering success, definitive failure, timeout and reconciliation.
+- Transactional outbox tests covering publisher failure and recovery.
+- Kafka consumer tests covering duplicate events, retries and dead-letter handling.
+- Failure and recovery tests for Redis, PostgreSQL, Kafka and dependent services.
+- Load tests using k6 to measure latency, throughput and seat correctness.
+
+The test targets and failure scenarios are defined in [`docs/requirements.md`](docs/requirements.md) and [`docs/failure-modes.md`](docs/failure-modes.md).
+
+---
+
+## Project Documentation
+
+The design and implementation decisions are maintained in the `docs/` directory.
+
+| Document | Description |
+|---|---|
+| [`docs/progress.md`](docs/progress.md) | Day-by-day development progress |
+| [`docs/requirements.md`](docs/requirements.md) | Problem statement, user stories, scope, NFRs, risks and test plan |
+| [`docs/architecture.md`](docs/architecture.md) | System architecture, service boundaries and domain model |
+| [`docs/database-schema.md`](docs/database-schema.md) | Database tables, ownership, constraints and indexes |
+| [`docs/api/endpoints.md`](docs/api/endpoints.md) | REST endpoint inventory |
+| [`docs/api/booking-service.yaml`](docs/api/booking-service.yaml) | Booking-service OpenAPI specification |
+| [`docs/api/payment-service.yaml`](docs/api/payment-service.yaml) | Payment-service OpenAPI specification |
+| [`docs/events.md`](docs/events.md) | Kafka event catalogue, schema, retries and DLQ |
+| [`docs/failure-modes.md`](docs/failure-modes.md) | Dependency failure and recovery behavior |
+| [`docs/diagrams/sequence-diagrams.md`](docs/diagrams/sequence-diagrams.md) | Booking, payment and reconciliation sequence diagrams |
+
+### Architecture Decision Records
+
+The key architecture decisions are recorded as ADRs:
+
+- [`ADR-001: Redis Holds and Database Constraints`](docs/adr/ADR-001-redis-holds-and-database-constraints.md)
+- [`ADR-002: Service Boundaries and Data Ownership`](docs/adr/ADR-002-service-boundaries-and-data-ownership.md)
+- [`ADR-003: Transactional Outbox`](docs/adr/ADR-003-transactional-outbox.md)
+- [`ADR-004: Idempotency Strategy`](docs/adr/ADR-004-idempotency-strategy.md)
+- [`ADR-005: REST with Circuit Breaker`](docs/adr/ADR-005-rest-with-circuit-breaker.md)
+
+---
+
+## Current Project Status
+
+### Completed — Week 1: Design
+
+- [x] Requirements, personas and user stories.
+- [x] MoSCoW scope definition.
+- [x] Non-functional requirements and measurable targets.
+- [x] Assumptions, constraints, risks and test plan.
+- [x] Three-service architecture and service boundaries.
+- [x] Domain model and database schema design.
+- [x] REST endpoint inventory and OpenAPI specifications.
+- [x] Kafka event contract, retry policy and DLQ design.
+- [x] Sequence diagrams and failure-mode analysis.
+- [x] Five Architecture Decision Records.
+- [x] MVP scope review and Week 1 retrospective.
+
+### Next — Week 2: Implementation
+
+- [ ] Create the standalone booking-service Spring Boot project.
+- [ ] Configure the project structure, dependencies and application setup.
+- [ ] Begin implementing the booking domain and persistence layer.
+- [ ] Add database migrations and tests incrementally.
+
+Implementation and verification status will be updated as the project progresses.
+
+---
+
+## Scope and Future Work
+
+The initial version prioritizes booking correctness, payment idempotency and safe recovery.
+
+The following are outside the initial implementation scope:
+
+- Real payment gateway integration.
+- Frontend or seat-map UI; Swagger UI is the interface.
+- Single sign-on.
+- Barcode tickets.
+- Surge pricing.
+- Multiple payment providers.
+- Multi-region deployment and database sharding.
+- A separate distributed hold-service.
+
+Potential future enhancements include JWT authentication, rate limiting, admin dashboards, advanced monitoring, a virtual waiting room, cancellations and refunds, and multi-tier seat pricing.
+
+---
+
+## Engineering Principles
+
+OneSeat follows these principles:
+
+1. **Correctness before performance:** never trade seat ownership or payment safety for speed.
+2. **Database-enforced invariants:** use PostgreSQL constraints as the final protection against duplicate active seat claims.
+3. **Idempotent operations:** retries must not create duplicate bookings or payment operations.
+4. **Explicit failure handling:** timeouts and unavailable dependencies must not be treated as definitive business failures.
+5. **Independent service ownership:** each service owns its database and data model.
+6. **Reliable event publishing:** booking confirmation and outbox creation must be atomic.
+7. **Test-driven implementation:** validate failure scenarios and correctness, not just successful flows.
+
+---
+
+**OneSeat is being built as a practical backend engineering project to demonstrate how distributed services can preserve data correctness under concurrency, retries and partial failures.**

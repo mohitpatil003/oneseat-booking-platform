@@ -104,7 +104,11 @@ Stores the result of a booking confirmation so a retry can return the original r
 | `response_body` | Stored response body (`JSONB`) |
 | `created_at` | Creation timestamp |
 
-Constraint: composite primary key `(endpoint, idempotency_key)`. Reuse of the same key and endpoint with a different request hash is rejected. The same key can be used on a different endpoint because the key is scoped by endpoint.
+Constraint: composite primary key `(user_id, endpoint, idempotency_key)`.
+
+Idempotency keys are scoped by user and endpoint. The same user can reuse a key on a different endpoint. Reusing the same key for the same user and endpoint with a different request hash returns HTTP 409 Conflict.
+
+Different users can independently use the same idempotency key. The original response must only be returned to the user who created the corresponding idempotency record.
 
 ### `outbox_events`
 

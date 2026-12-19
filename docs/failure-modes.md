@@ -3,9 +3,7 @@
 
 ## 1. Purpose
 
-This document defines how OneSeat behaves when infrastructure
-dependencies or services become slow, unavailable, duplicated
-or produce out-of-order messages.
+This document defines how OneSeat behaves when infrastructure dependencies or services become slow, unavailable, duplicated or produce out-of-order messages.
 
 The main goals are:
 
@@ -211,5 +209,4 @@ Related requirements:
 - NFR-7: Resilience.
 - NFR-8: Recovery.
 
-The recovery time and correctness targets are requirements to
-measure, not assumed implementation results.
+The recovery time and correctness targets are requirements to measure, not assumed implementation results.

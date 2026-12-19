@@ -34,3 +34,37 @@ Next: Day 7 - five Architecture Decision Records (ADRs), scope review and Week 1
 
 Done: Created five Architecture Decision Records (ADRs) covering Redis holds and database constraints, service boundaries and data ownership, transactional outbox, idempotency strategy, and REST communication with circuit breaker; reviewed and trimmed the MVP scope using MoSCoW; completed the Week 1 retrospective; committed requirements and architecture decisions.
 Next: Day 8 - create the standalone booking-service Spring Boot project and begin implementation.
+
+## Week 1 Retrospective
+
+### What went well
+- Defined the project problem, personas and user stories with acceptance criteria.
+- Established measurable non-functional requirements and performance targets.
+- Designed the three-service architecture and service ownership.
+- Designed database schemas, constraints and indexes for all three services.
+- Defined REST API contracts and Kafka event structures.
+- Documented failure scenarios and recovery behaviour.
+- Created five Architecture Decision Records.
+
+### Challenges
+- Maintaining consistency between temporary Redis holds and durable PostgreSQL seat claims.
+- Handling ambiguous payment outcomes when requests time out.
+- Managing service boundaries and data ownership in a microservices architecture.
+- Keeping the MVP scope realistic within the available development time.
+
+### Lessons learned
+- Database constraints must enforce seat ownership as the final safety mechanism.
+- Idempotency is essential for safe retries.
+- A payment timeout does not necessarily mean payment failure.
+- Transactional outbox prevents losing booking confirmation events.
+- Each service must own its data and database.
+
+### Improvements for Week 2
+- Implement booking-service before starting the other services.
+- Build one feature at a time.
+- Write tests for important business rules and failure scenarios.
+- Verify database constraints and API contracts during implementation.
+- Avoid adding features outside the agreed MVP scope.
+
+### Week 1 outcome
+Completed the initial requirements and architecture design, documented five architecture decisions, reviewed the MVP scope, and prepared the project for implementation.
