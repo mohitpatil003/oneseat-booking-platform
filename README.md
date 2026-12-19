@@ -372,7 +372,7 @@ The key architecture decisions are recorded as ADRs:
 - [x] Five Architecture Decision Records.
 - [x] MVP scope review and retrospective.
 
-### Completed — Week 2: Implementation
+### In Progress — Week 2: Implementation
 
 - [x] Day 8: Created standalone Booking Service.
 - [x] Configured Java 21 and Spring Boot 4.2.1.
@@ -432,7 +432,7 @@ The Booking Service is responsible for managing booking operations and seat rese
 ### Technology Stack
 
 - Java 21
-- Spring Boot 3
+- Spring Boot 4.2.1
 - Maven
 - Spring Web
 - Spring Data JPA
