@@ -144,10 +144,13 @@ Redis expiration alone must never make a seat available if an active database bo
 
 Booking confirmation requires an `Idempotency-Key`.
 
-- Repeating a request with the same key and same request body returns the original result.
-- Reusing the same key with a different request body is rejected.
-- A booking must not initiate duplicate payment operations when a client retries.
+- Booking confirmation idempotency is scoped by `(user_id, endpoint, idempotency_key)`.
+- Repeating a request with the same user, endpoint, idempotency key and request body returns the original stored HTTP response.
+- Reusing the same idempotency scope with a different request body returns HTTP 409 Conflict.
 - Idempotency records are persisted in booking-service's database.
+- An idempotent replay returns the original response, even if the booking state has subsequently changed.
+- Clients must use `GET /bookings/{bookingId}` to retrieve the latest booking status.
+- Retrying a confirmation request must never initiate a duplicate payment operation.
 
 Payment-service uses `bookingId` as its payment idempotency key. Repeated requests for the same booking must return the stored payment operation rather than initiate another charge.
 
@@ -242,7 +245,7 @@ These are provisional engineering targets to be measured during implementation a
 | Confirm latency | p95 under 500 ms for healthy simulated payment processing |
 | Availability latency | p95 under 150 ms |
 | Throughput | 1,000 or more requests per second sustained for 60 seconds |
-| Idempotency | 100% of retries with the same key return the original result |
+| Idempotency | 100% of retries using the same user, endpoint and Idempotency-Key with an identical request body return the original stored response; 0 duplicate charges |
 | Recovery | Stalled work resumes within 30 seconds of dependency recovery |
 | Seat availability | Seats without active database booking claims become available within 1 second after temporary hold expiry |
 

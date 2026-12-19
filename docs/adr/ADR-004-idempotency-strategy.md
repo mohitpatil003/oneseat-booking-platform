@@ -21,9 +21,12 @@ Use separate idempotency strategies for booking and payment.
 - The key is scoped by user and endpoint.
 - The database enforces uniqueness using (user_id, endpoint, idempotency_key).
 - A user cannot retrieve another user's stored idempotent response.
-- Store the request hash and original response.
-- Repeating the same key with the same request body returns the original result.
-- Reusing the same key with a different request body returns HTTP 409 Conflict.
+- Store the request hash and original HTTP response, including the response status and body.
+- Repeating the same idempotency scope with the same request body returns the original stored HTTP response.
+- Reusing the same idempotency scope with a different request body returns HTTP 409 Conflict.
+- An idempotent replay returns the original stored response even if the booking state has subsequently changed.
+- Clients must use GET /bookings/{bookingId} to retrieve the latest booking status.
+- Replaying a confirmation request must never initiate another payment operation.
 
 ### Payment processing
 
