@@ -66,28 +66,54 @@ As an admin, I want to see booking, conflict and error counts so that I can judg
 
 ## 4. Scope (MoSCoW)
 
-**Must**
-- US-1 to US-6
-- No oversold seats, enforced by a Redis hold plus a database unique constraint
-- Idempotent confirm and payment
-- Kafka event on booking confirmation, published through a transactional outbox
+### Must Have
 
-**Should**
-- Notification consumer with retries and a dead-letter topic
-- Rate limiting on the hold endpoint
-- Metrics and dashboards (US-7)
-- Job that expires stale pending bookings
+- US-1 to US-6.
+- Prevent oversold seats using Redis temporary holds and PostgreSQL active booking-seat constraints.
+- Support all-or-nothing holds of up to four seats for five minutes.
+- Implement idempotent booking confirmation.
+- Implement payment idempotency using bookingId.
+- Use a simulated payment provider.
+- Preserve PENDING bookings during uncertain payment outcomes.
+- Reconcile unresolved payment operations safely.
+- Publish booking.confirmed through the transactional outbox.
+- Maintain independent service data ownership.
+- Input validation, secret protection and basic error logging.
 
-**Could**
-- Virtual waiting room
-- JWT authentication
-- Cancellation and refunds after confirmation
-- Multi-tier seat pricing
+### Should Have
 
-**Won't (this version)**
-- Single sign-on, barcode tickets, surge pricing
-- A real payment gateway (a simulated provider is used)
-- A frontend or seat-map UI (Swagger UI is the interface)
+- Notification consumer with idempotent processing.
+- Kafka consumer retries and dead-letter topic.
+- Scheduled reconciliation of stale PENDING bookings.
+- A manual or operational recovery mechanism if scheduled reconciliation is not implemented.
+
+### Could Have
+
+- US-7 admin metrics and dashboards.
+- Rate limiting on the hold endpoint.
+- Virtual waiting room.
+- JWT authentication.
+- Cancellation and refunds after confirmation.
+- Multi-tier seat pricing.
+- Advanced monitoring and alerting.
+
+### Won't Have in This Version
+
+- Real payment gateway integration.
+- Frontend or seat-map UI; Swagger UI is the interface.
+- Single sign-on.
+- Barcode tickets.
+- Surge pricing.
+- Multiple payment providers.
+- Distributed hold-service separated from booking-service.
+
+### Scope Guardrails
+
+- Correctness takes priority over adding features.
+- No feature may weaken seat ownership or payment idempotency.
+- Safe payment reconciliation remains required even if scheduled automation is deferred.
+- Input validation and secret protection are required even if rate limiting is deferred.
+- Basic application and dependency error logs are required even if dashboards are deferred.
 
 ## 5. Non-functional requirements
 
