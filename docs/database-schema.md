@@ -198,7 +198,7 @@ Constraint: composite primary key `(event_id, topic)`. A repeated delivery with 
 | `booking_db` | `bookings` | `(event_id, status)` for event booking queries |
 | `booking_db` | `bookings` | `(status, updated_at)` for stale `PENDING` reconciliation |
 | `booking_db` | `booking_seats` | Partial unique `(event_id, seat_id)` where `released_at IS NULL` |
-| `booking_db` | `idempotency_records` | Primary key `(endpoint, idempotency_key)` |
+| `booking_db` | `idempotency_records` | Primary key `(user_id, endpoint, idempotency_key)` |
 | `booking_db` | `outbox_events` | Partial index for unpublished rows, ordered by `created_at` |
 | `payment_db` | `payments` | Unique `booking_id` and unique `idempotency_key` |
 | `notification_db` | `processed_events` | Primary key `(event_id, topic)` |
