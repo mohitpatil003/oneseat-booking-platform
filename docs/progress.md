@@ -89,17 +89,20 @@
 
 ---
 
-## Day 8
+## Day 8 – Booking Service Initial Setup
 
 **Done:**
-- Created the standalone Booking Service Maven project using Java 21 and Spring Boot 3.
-- Configured the initial package structure and Maven dependencies.
-- Added `application.yml` with PostgreSQL, Redis, Kafka, Flyway, and Actuator configurations.
-- Added the initial application context test.
-- Prepared Docker Compose configuration for local infrastructure.
-- Updated the root README with Booking Service setup instructions.
+- Created an independent Booking Service Maven project using Java 21 and Spring Boot 4.2.1.
+- Configured the initial project dependencies and Maven Wrapper.
+- Established the base package structure and Spring Boot application entry point.
+- Configured application properties for PostgreSQL, Redis, Kafka, Flyway and Actuator.
+- Added the initial Flyway migration placeholder.
+- Added the application context test.
+- Prepared Docker Compose infrastructure for PostgreSQL, Redis and Kafka.
+- Updated README with Booking Service setup and execution instructions.
+- Verified Maven dependency resolution, application startup and local infrastructure.
 
-**Next:** Day 9 – Complete local infrastructure setup, verify Booking Service startup, implement the initial booking database schema using Flyway, and create booking domain entities and repositories.
+**Next:** Day 9 – Implement the Booking Service database schema, domain entities, repositories and persistence tests.
 
 ---
 
