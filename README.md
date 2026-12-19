@@ -7,7 +7,9 @@ OneSeat is a backend-focused event seat-booking platform designed to handle conc
 
 The project focuses on backend engineering concepts such as concurrency control, database constraints, idempotency, distributed service communication, failure recovery, and performance testing.
 
-> **Project status:** Architecture and design documentation completed through Day 7. Backend implementation starts on Day 8.
+> **Project status:** Architecture and design completed through Day 7.
+> Day 8 completed: Booking Service project foundation established.
+> Day 9: Database schema, domain entities, repositories and persistence tests.
 
 ---
 
@@ -41,7 +43,7 @@ The following technologies form the planned implementation stack.
 | Category | Technology |
 |---|---|
 | Language | Java 21 |
-| Backend | Spring Boot 3 |
+| Backend | Spring Boot 4.2.1 |
 | Build | Maven |
 | Database | PostgreSQL |
 | Caching and temporary holds | Redis |
@@ -362,24 +364,27 @@ The key architecture decisions are recorded as ADRs:
 
 ### Completed — Week 1: Design
 
-- [x] Requirements, personas and user stories.
-- [x] MoSCoW scope definition.
-- [x] Non-functional requirements and measurable targets.
-- [x] Assumptions, constraints, risks and test plan.
-- [x] Three-service architecture and service boundaries.
-- [x] Domain model and database schema design.
-- [x] REST endpoint inventory and OpenAPI specifications.
-- [x] Kafka event contract, retry policy and DLQ design.
-- [x] Sequence diagrams and failure-mode analysis.
+- [x] Requirements and user stories.
+- [x] Non-functional requirements.
+- [x] System architecture and domain model.
+- [x] Database schema and API contracts.
+- [x] Kafka event contracts and failure analysis.
 - [x] Five Architecture Decision Records.
-- [x] MVP scope review and Week 1 retrospective.
+- [x] MVP scope review and retrospective.
 
-### Next — Week 2: Implementation
+### Completed — Week 2: Implementation
 
-- [ ] Create the standalone booking-service Spring Boot project.
-- [ ] Configure the project structure, dependencies and application setup.
-- [ ] Begin implementing the booking domain and persistence layer.
-- [ ] Add database migrations and tests incrementally.
+- [x] Day 8: Created standalone Booking Service.
+- [x] Configured Java 21 and Spring Boot 4.2.1.
+- [x] Configured Maven Wrapper and dependencies.
+- [x] Configured PostgreSQL, Redis and Kafka.
+- [x] Added Flyway configuration and initial migration.
+- [x] Added application context test.
+- [x] Prepared Docker Compose infrastructure.
+
+### Next
+
+- [ ] Day 9: Implement database schema, domain entities, repositories and persistence tests.
 
 Implementation and verification status will be updated as the project progresses.
 

@@ -1,6 +1,6 @@
 ﻿# AI rules for OneSeat
 
-Stack: Java 21, Spring Boot 3, Maven, PostgreSQL, Redis, Kafka, Flyway.
+Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 
 - Constructor injection only; DTOs at API boundaries; no business logic in controllers.
 - Every Kafka consumer is idempotent.
