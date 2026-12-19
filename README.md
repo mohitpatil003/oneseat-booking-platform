@@ -419,3 +419,102 @@ OneSeat follows these principles:
 ---
 
 **OneSeat is being built as a practical backend engineering project to demonstrate how distributed services can preserve data correctness under concurrency, retries and partial failures.**
+
+## Booking Service
+
+The Booking Service is responsible for managing booking operations and seat reservation workflows in the OneSeat platform.
+
+### Technology Stack
+
+- Java 21
+- Spring Boot 3
+- Maven
+- Spring Web
+- Spring Data JPA
+- PostgreSQL
+- Spring Data Redis
+- Apache Kafka
+- Flyway
+- Spring Boot Actuator
+
+### Project Structure
+
+```text
+booking-service/
+├── src/
+│   ├── main/
+│   │   ├── java/com/oneseat/booking/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── service/
+│   │   │   ├── repository/
+│   │   │   ├── entity/
+│   │   │   ├── dto/
+│   │   │   ├── exception/
+│   │   │   ├── client/
+│   │   │   ├── messaging/
+│   │   │   └── BookingServiceApplication.java
+│   │   └── resources/
+│   │       ├── db/migration/
+│   │       └── application.yml
+│   └── test/
+└── pom.xml
+```
+
+### Local Infrastructure
+
+The project uses Docker Compose to run its local infrastructure:
+
+- PostgreSQL
+- Redis
+- Apache Kafka (KRaft mode)
+
+Start the infrastructure from the repository root:
+
+```powershell
+docker compose up -d
+```
+
+Check container status:
+
+```powershell
+docker compose ps
+```
+
+### Run the Booking Service
+
+Navigate to the service directory:
+
+```powershell
+cd booking-service
+```
+
+Run using Maven Wrapper on Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+### Service Information
+
+| Property | Value |
+|---|---|
+| Service | Booking Service |
+| Port | 8081 |
+| Database | booking_db |
+| Redis | localhost:6379 |
+| Kafka | localhost:9092 |
+| Health Endpoint | http://localhost:8081/actuator/health |
+
+### Local Environment Variables
+
+| Variable | Default |
+|---|---|
+| DB_URL | jdbc:postgresql://localhost:5432/booking_db |
+| DB_USERNAME | postgres |
+| DB_PASSWORD | postgres |
+| REDIS_HOST | localhost |
+| REDIS_PORT | 6379 |
+| KAFKA_BOOTSTRAP_SERVERS | localhost:9092 |
+
+These defaults are intended for local development only. Production credentials must be provided securely through environment-specific configuration.

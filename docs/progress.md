@@ -1,47 +1,115 @@
-﻿# Progress log
+﻿# Progress Log
 
 ## Day 1
 
-Done: tools installed, Docker verified, repo created, Gemini connected in IntelliJ.
-Next: Day 2 - personas, user stories with acceptance criteria, MoSCoW scope.
+**Done:**
+- Installed and configured development tools.
+- Verified Docker setup.
+- Created the GitHub repository.
+- Connected Gemini with IntelliJ.
+
+**Next:** Day 2 – Define personas, user stories, acceptance criteria, and MoSCoW scope.
+
+---
 
 ## Day 2
 
-Done: docs/requirements.md with problem statement, personas, 7 user stories with acceptance criteria, and MoSCoW scope.
-Next: Day 3 - numeric NFR targets, assumptions, constraints, risks, test and measurement plan.
+**Done:**
+- Created `docs/requirements.md`.
+- Defined the problem statement and user personas.
+- Documented 7 user stories with acceptance criteria.
+- Established the initial MoSCoW scope.
+
+**Next:** Day 3 – Define numeric NFR targets, assumptions, constraints, risks, and test and measurement plans.
+
+---
 
 ## Day 3
 
-Done: completed docs/requirements.md with numeric NFR targets, assumptions, constraints, out of scope, top 5 risks and a test and measurement plan with failure scenarios.
-Next: Day 4 - Mermaid architecture diagram, module boundaries, domain model (Event, Seat, Hold, Booking, Payment, IdempotencyRecord, OutboxEvent).
+**Done:**
+- Defined numeric non-functional requirements and performance targets.
+- Documented assumptions, constraints, and out-of-scope items.
+- Identified the top 5 project risks.
+- Created a test and measurement plan covering failure scenarios.
+
+**Next:** Day 4 – Create the Mermaid architecture diagram, module boundaries, and domain model.
+
+---
 
 ## Day 4
 
-Done: Mermaid system diagram for three services, service boundaries table, per-service package layout, and domain model by owning service in docs/architecture.md.
-Next: Day 5 - database schema (booking_db, payment_db, notification_db), constraints, indexes, and a draft endpoint list.
+**Done:**
+- Created the Mermaid system architecture diagram for three services.
+- Defined service boundaries and responsibilities.
+- Documented per-service package structures.
+- Designed the domain model for Event, Seat, Hold, Booking, Payment, IdempotencyRecord, and OutboxEvent in `docs/architecture.md`.
+
+**Next:** Day 5 – Design database schemas, constraints, indexes, and draft API endpoints.
+
+---
 
 ## Day 5
 
-Done: designed the tables, ownership, constraints and indexes for booking_db, payment_db and notification_db in docs/database-schema.md; drafted the REST endpoint inventory in docs/api/endpoints.md.
-Next: Day 6 - OpenAPI specification per service, Kafka event catalog, sequence diagrams and failure-mode table.
+**Done:**
+- Designed database tables and ownership for `booking_db`, `payment_db`, and `notification_db`.
+- Defined database constraints and indexes.
+- Created the initial REST endpoint inventory in `docs/api/endpoints.md`.
+- Documented service-level data ownership.
+
+**Next:** Day 6 – Create OpenAPI specifications, Kafka event catalogue, sequence diagrams, and failure-mode documentation.
+
+---
 
 ## Day 6
 
-Done: OpenAPI specifications for booking-service and payment-service, Kafka event catalogue with topic, key, schema, retries and DLQ, five sequence diagrams covering hold, confirm, payment failure, hold expiry and stale PENDING reconciliation, and failure-mode table for Redis, PostgreSQL, Kafka, payment-service and notification-service.
-Next: Day 7 - five Architecture Decision Records (ADRs), scope review and Week 1 retrospective.
+**Done:**
+- Created OpenAPI specifications for Booking Service and Payment Service.
+- Documented Kafka events, topics, keys, schemas, retries, and DLQ strategy.
+- Created five sequence diagrams covering hold, confirmation, payment failure, hold expiry, and stale PENDING reconciliation.
+- Documented failure scenarios involving Redis, PostgreSQL, Kafka, Payment Service, and Notification Service.
+
+**Next:** Day 7 – Create Architecture Decision Records, review MVP scope, and complete the Week 1 retrospective.
+
+---
 
 ## Day 7
 
-Done: Created five Architecture Decision Records (ADRs) covering Redis holds and database constraints, service boundaries and data ownership, transactional outbox, idempotency strategy, and REST communication with circuit breaker; reviewed and trimmed the MVP scope using MoSCoW; completed the Week 1 retrospective; committed requirements and architecture decisions.
-Next: Day 8 - create the standalone booking-service Spring Boot project and begin implementation.
+**Done:**
+- Created five Architecture Decision Records covering:
+    - Redis holds and database constraints.
+    - Service boundaries and data ownership.
+    - Transactional outbox.
+    - Idempotency strategy.
+    - REST communication and circuit breaker.
+- Reviewed and refined MVP scope using MoSCoW.
+- Completed the Week 1 retrospective.
+- Committed requirements and architecture decisions.
 
-## Week 1 Retrospective
+**Next:** Day 8 – Create the standalone Booking Service Spring Boot project and establish its foundation.
+
+---
+
+## Day 8
+
+**Done:**
+- Created the standalone Booking Service Maven project using Java 21 and Spring Boot 3.
+- Configured the initial package structure and Maven dependencies.
+- Added `application.yml` with PostgreSQL, Redis, Kafka, Flyway, and Actuator configurations.
+- Added the initial application context test.
+- Prepared Docker Compose configuration for local infrastructure.
+- Updated the root README with Booking Service setup instructions.
+
+**Next:** Day 9 – Complete local infrastructure setup, verify Booking Service startup, implement the initial booking database schema using Flyway, and create booking domain entities and repositories.
+
+---
+
+# Week 1 Retrospective
 
 ### What went well
-- Defined the project problem, personas and user stories with acceptance criteria.
+- Defined the project problem, personas, and user stories with acceptance criteria.
 - Established measurable non-functional requirements and performance targets.
 - Designed the three-service architecture and service ownership.
-- Designed database schemas, constraints and indexes for all three services.
+- Designed database schemas, constraints, and indexes for all three services.
 - Defined REST API contracts and Kafka event structures.
 - Documented failure scenarios and recovery behaviour.
 - Created five Architecture Decision Records.
@@ -60,11 +128,18 @@ Next: Day 8 - create the standalone booking-service Spring Boot project and begi
 - Each service must own its data and database.
 
 ### Improvements for Week 2
-- Implement booking-service before starting the other services.
+- Implement Booking Service before starting the other services.
 - Build one feature at a time.
 - Write tests for important business rules and failure scenarios.
 - Verify database constraints and API contracts during implementation.
 - Avoid adding features outside the agreed MVP scope.
 
-### Week 1 outcome
-Completed the initial requirements and architecture design, documented five architecture decisions, reviewed the MVP scope, and prepared the project for implementation.
+### Week 1 Outcome
+
+Completed the initial requirements and architecture design, documented five architecture decisions, reviewed the MVP scope, and established the initial Booking Service project foundation.
+
+---
+
+# Week 2 – Implementation
+
+**Focus:** Implement the Booking Service incrementally, starting with database design, domain entities, repositories, and tested booking workflows.

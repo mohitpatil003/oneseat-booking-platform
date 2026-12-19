@@ -1,0 +1,2 @@
+-- Initial schema placeholder.
+-- Booking domain tables will be introduced in the database implementation step.
