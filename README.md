@@ -404,17 +404,18 @@ The key architecture decisions are recorded as ADRs:
 
 **Day 9 outcome:** Booking Service persistence implementation and automated tests successfully verified.
 
-### Day 10 — Service Layer Refactor (local verification pending)
+### Day 10 — Service Layer Refactor
 
 - [x] Introduced `EventService` and `SeatAvailabilityService` interfaces.
 - [x] Added `EventServiceImpl` and `SeatAvailabilityServiceImpl` under `service/impl/`.
 - [x] Kept the Event Controller dependent on service interfaces.
 - [x] Updated service unit tests to test implementation classes.
 - [x] Documented the service interface and implementation convention.
-- [ ] Run the complete Booking Service test suite locally.
-- [ ] Run Maven `clean verify` locally.
+- [x] Ran the complete Booking Service test suite locally.
+- [x] Verified Maven `clean verify` locally.
+- [x] Verified Spring application context startup.
 
-**Day 10 status:** Implementation and documentation are committed. Day 10 is not marked fully complete until local verification passes.
+**Day 10 outcome:** Service-layer refactoring, implementation structure, documentation and local verification completed successfully.
 
 ### Next
 
