@@ -158,7 +158,6 @@ booking-service/
       java/com/oneseat/booking/
         controller/
         service/
-          impl/
         repository/
 ```
 
@@ -187,7 +186,6 @@ payment-service/
       java/com/oneseat/payment/
         controller/
         service/
-          impl/
         repository/
 ```
 
@@ -217,7 +215,6 @@ notification-service/
       java/com/oneseat/notification/
         controller/
         service/
-          impl/
         repository/
 ```
 
