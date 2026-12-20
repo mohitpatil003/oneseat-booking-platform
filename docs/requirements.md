@@ -162,7 +162,7 @@ Metrics and dashboards are a Should-have feature. Basic application and dependen
 - An unknown payment outcome remains PENDING until reconciliation establishes a definitive result.
 
 ### Constraints
-- Stack: Java 21, Spring Boot 3, PostgreSQL, Redis, Kafka, Docker, Kubernetes.
+- Stack: Java 21, Spring Boot 4.2.1, PostgreSQL, Redis, Kafka, Docker, Kubernetes.
 - Free and open-source tools only; AI code generation through cloud APIs.
 - Time budget: 12 hours a week for 5 weeks (60 hours).
 - Memory: the laptop runs one of three modes at a time (daily development, Kubernetes, pipeline and monitoring).

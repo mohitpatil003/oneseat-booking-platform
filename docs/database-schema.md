@@ -64,10 +64,12 @@ The initial migration creates the following tables:
 
 ### Integration Testing
 
-- PostgreSQL integration tests use Testcontainers.
-- The shared `AbstractIntegrationTest` starts PostgreSQL and registers its connection properties through `@DynamicPropertySource`.
-- Redis and Kafka are intentionally excluded from the shared PostgreSQL integration-test base class.
-- Dedicated Redis and Kafka integration-test infrastructure will be introduced when those integrations are tested.
+- Integration tests use Testcontainers for PostgreSQL, Redis and Kafka.
+- The shared `AbstractIntegrationTest` starts all three infrastructure containers.
+- `DynamicPropertySource` registers the connection properties for all three dependencies.
+- `InfrastructureIntegrationTest` verifies connectivity to PostgreSQL, Redis and Kafka.
+- `EventRepositoryIntegrationTest` verifies event persistence and retrieval using PostgreSQL.
+- Each service will maintain its own integration-test infrastructure as it is implemented.
 
 ### Verification
 
