@@ -97,7 +97,8 @@ Each service is a standalone Maven project with its own pom.xml and Maven wrappe
 | Layer      | Responsibility                                           |
 |------------|----------------------------------------------------------|
 | controller | Handles HTTP requests and responses only                 |
-| service    | Contains business logic and transaction boundaries       |
+| service      | Declares business service interfaces                   |
+| service/impl | Implements business logic and transaction boundaries  |
 | dto        | Contains request and response DTOs                       |
 | entity     | Contains persistence entities                            |
 | repository | Contains database queries and persistence operations     |
@@ -139,6 +140,7 @@ booking-service/
       java/com/oneseat/booking/
         controller/
         service/
+        service/impl/
         dto/
         entity/
         repository/
@@ -156,6 +158,7 @@ booking-service/
       java/com/oneseat/booking/
         controller/
         service/
+        service/impl/
         repository/
 ```
 
@@ -168,6 +171,7 @@ payment-service/
       java/com/oneseat/payment/
         controller/
         service/
+        service/impl/
         dto/
         entity/
         repository/
@@ -183,6 +187,7 @@ payment-service/
       java/com/oneseat/payment/
         controller/
         service/
+        service/impl/
         repository/
 ```
 
@@ -195,6 +200,7 @@ notification-service/
       java/com/oneseat/notification/
         controller/
         service/
+        service/impl/
         dto/
         entity/
         repository/
@@ -211,6 +217,7 @@ notification-service/
       java/com/oneseat/notification/
         controller/
         service/
+        service/impl/
         repository/
 ```
 
@@ -223,12 +230,14 @@ The Day 5 endpoint inventory is maintained in [docs/api/endpoints.md](api/endpoi
 | Component    | Naming        |
 |--------------|---------------|
 | Controller   | XxxController |
-| Service      | XxxService    |
+| Service interface | XxxService |
 | Repository   | XxxRepository |
 | Request DTO  | XxxRequest    |
 | Response DTO | XxxResponse   |
 | Mapper       | XxxMapper     |
 | Exception    | XxxException  |
+
+Service implementations use the `XxxServiceImpl` naming convention and belong in `service/impl/`. Controllers depend on service interfaces, not implementation classes. Implementations own business logic and transaction boundaries and use constructor injection. Do not create empty service abstractions without a real business responsibility.
 
 ### Test layout
 

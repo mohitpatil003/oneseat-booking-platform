@@ -12,6 +12,7 @@ import com.oneseat.booking.repository.BookingRepository;
 import com.oneseat.booking.repository.BookingSeatRepository;
 import com.oneseat.booking.repository.EventRepository;
 import com.oneseat.booking.repository.SeatRepository;
+import com.oneseat.booking.service.impl.SeatAvailabilityServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -61,7 +62,7 @@ class SeatAvailabilityServiceTest {
         String availableKey = "oneseat:hold:{" + eventId + "}:seat:" + available.getId();
         when(operations.multiGet(List.of(redisKey, availableKey))).thenReturn(Arrays.asList("token", null));
 
-        SeatAvailabilityService service = new SeatAvailabilityService(eventRepository, seatRepository,
+        SeatAvailabilityServiceImpl service = new SeatAvailabilityServiceImpl(eventRepository, seatRepository,
                 bookingRepository, bookingSeatRepository, redisTemplate);
         SeatAvailabilityResponse result = service.getSeatAvailability(eventId);
         assertEquals(eventId, result.eventId());
@@ -75,7 +76,7 @@ class SeatAvailabilityServiceTest {
     void shouldRejectAvailabilityRequestForUnknownEvent() {
         UUID eventId = UUID.randomUUID();
         when(eventRepository.existsById(eventId)).thenReturn(false);
-        SeatAvailabilityService service = new SeatAvailabilityService(eventRepository, seatRepository,
+        SeatAvailabilityServiceImpl service = new SeatAvailabilityServiceImpl(eventRepository, seatRepository,
                 bookingRepository, bookingSeatRepository, redisTemplate);
         assertThrows(ResourceNotFoundException.class, () -> service.getSeatAvailability(eventId));
     }

@@ -132,6 +132,29 @@
 
 ---
 
+## Day 10 – Service Interface and Implementation Refactor
+
+**Implemented and committed:**
+- Converted `EventService` into a business service interface.
+- Added `EventServiceImpl` under `service/impl/` and moved the existing event creation logic without changing its behavior.
+- Converted `SeatAvailabilityService` into a business service interface.
+- Added `SeatAvailabilityServiceImpl` under `service/impl/` and preserved the existing availability and Redis fail-closed logic.
+- Kept `EventController` dependent on service interfaces.
+- Updated service unit tests to instantiate the implementation classes.
+- Updated architecture documentation, AI development rules, and README structure/status.
+- Documented the same convention for future services without creating empty Payment or Notification service classes.
+
+**Local verification pending:**
+- [ ] Complete Booking Service test suite passes.
+- [ ] Maven `clean verify` passes.
+- [ ] Confirm Spring application context starts with the new implementation beans.
+
+**Outcome:** Refactor and documentation are committed. Day 10 remains pending local verification.
+
+**Next:** Run the local verification commands before starting Day 11.
+
+---
+
 # Week 1 Retrospective
 
 ### What went well

@@ -2,40 +2,8 @@ package com.oneseat.booking.service;
 
 import com.oneseat.booking.dto.event.CreateEventRequest;
 import com.oneseat.booking.dto.event.EventResponse;
-import com.oneseat.booking.entity.Event;
-import com.oneseat.booking.entity.Seat;
-import com.oneseat.booking.repository.EventRepository;
-import com.oneseat.booking.repository.SeatRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+public interface EventService {
 
-@Service
-public class EventService {
-    private final EventRepository eventRepository;
-    private final SeatRepository seatRepository;
-
-    public EventService(EventRepository eventRepository, SeatRepository seatRepository) {
-        this.eventRepository = eventRepository;
-        this.seatRepository = seatRepository;
-    }
-
-    @Transactional
-    public EventResponse createEvent(CreateEventRequest request) {
-        UUID eventId = UUID.randomUUID();
-        Event event = new Event(eventId, request.name(), request.startsAt(), request.seatCount());
-        Event savedEvent = eventRepository.save(event);
-
-        List<Seat> seats = new ArrayList<>(request.seatCount());
-        for (int seatNumber = 1; seatNumber <= request.seatCount(); seatNumber++) {
-            seats.add(new Seat(UUID.randomUUID(), eventId, Integer.toString(seatNumber)));
-        }
-        seatRepository.saveAll(seats);
-
-        return new EventResponse(savedEvent.getId(), savedEvent.getName(),
-                savedEvent.getStartsAt(), savedEvent.getSeatCount());
-    }
+    EventResponse createEvent(CreateEventRequest request);
 }

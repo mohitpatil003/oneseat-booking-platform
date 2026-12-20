@@ -6,6 +6,7 @@ import com.oneseat.booking.entity.Event;
 import com.oneseat.booking.entity.Seat;
 import com.oneseat.booking.repository.EventRepository;
 import com.oneseat.booking.repository.SeatRepository;
+import com.oneseat.booking.service.impl.EventServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.when;
 class EventServiceTest {
     @Mock private EventRepository eventRepository;
     @Mock private SeatRepository seatRepository;
-    @InjectMocks private EventService eventService;
+    @InjectMocks private EventServiceImpl eventService;
 
     @Test
     void shouldCreateEventAndGenerateRequestedNumberOfSeats() {

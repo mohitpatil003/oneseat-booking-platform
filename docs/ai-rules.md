@@ -30,11 +30,26 @@ Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Each service is a standalone Maven project with its own pom.xml and mvnw; no parent pom, no shared library.
 - Each service owns its database; never read tables of another service or import its classes.
 - Services talk only through REST and Kafka; pass a correlation id header on every call.
-- Layers per service: controller, service, dto, entity, mapper, repository, exception, config, common (plus redis, client, messaging, provider, mail where needed).
+- Layers per service: controller, service (business interfaces), service/impl (business implementations), dto, entity, mapper, repository, exception, config, common (plus redis, client, messaging, provider, mail where needed).
 - Controllers handle HTTP only. Services hold business logic and transactions and return DTOs, never entities. Repositories contain queries only.
 - Dependencies point one way: controller to service to repository, client, redis or messaging. Entities import no other layer.
 - Naming: XxxController, XxxService, XxxRepository, XxxRequest, XxxResponse, XxxMapper, XxxException.
 - Test layout mirrors main packages: WebMvcTest for controllers, Mockito unit tests for services, Testcontainers for repositories and integration tests.
+
+## Service Layer Rules
+
+- Every implemented business service must have an interface and a separate implementation.
+- Service interfaces must be placed in the service package.
+- Service implementations must be placed in service/impl.
+- Implementation classes must follow the XxxServiceImpl naming convention.
+- Controllers must depend on service interfaces, not implementation classes.
+- Business logic and transaction boundaries belong in service implementations.
+- Use constructor injection only.
+- Controller unit tests must mock service interfaces.
+- Service implementation tests must use Mockito for repository and external dependency mocks.
+- Do not create empty service interfaces or implementations without an actual business responsibility.
+- Keep service interfaces focused on business operations.
+- Do not introduce shared service classes or dependencies across microservices.
 
 ## Integration Testing Rules
 

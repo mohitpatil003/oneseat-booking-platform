@@ -9,7 +9,8 @@ The project focuses on backend engineering concepts such as concurrency control,
 
 > **Project status:** Architecture and design completed through Day 7.  
 > Day 8 completed: Booking Service project foundation established.  
-> Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.
+> Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
+> Day 10 implementation committed: Booking Service service interfaces and implementations; local test verification pending.
 
 ---
 
@@ -403,11 +404,21 @@ The key architecture decisions are recorded as ADRs:
 
 **Day 9 outcome:** Booking Service persistence implementation and automated tests successfully verified.
 
+### Day 10 — Service Layer Refactor (local verification pending)
+
+- [x] Introduced `EventService` and `SeatAvailabilityService` interfaces.
+- [x] Added `EventServiceImpl` and `SeatAvailabilityServiceImpl` under `service/impl/`.
+- [x] Kept the Event Controller dependent on service interfaces.
+- [x] Updated service unit tests to test implementation classes.
+- [x] Documented the service interface and implementation convention.
+- [ ] Run the complete Booking Service test suite locally.
+- [ ] Run Maven `clean verify` locally.
+
+**Day 10 status:** Implementation and documentation are committed. Day 10 is not marked fully complete until local verification passes.
+
 ### Next
 
-- [ ] Day 10: Continue Booking Service implementation according to the project plan.
-
-Implementation and verification status will be updated as the project progresses.
+- [ ] Day 11: Continue Booking Service implementation after Day 10 verification.
 
 ---
 
@@ -473,6 +484,11 @@ booking-service/
 │   │   │   ├── config/
 │   │   │   ├── controller/
 │   │   │   ├── service/
+│   │   │   │   ├── EventService.java
+│   │   │   │   ├── SeatAvailabilityService.java
+│   │   │   │   └── impl/
+│   │   │   │       ├── EventServiceImpl.java
+│   │   │   │       └── SeatAvailabilityServiceImpl.java
 │   │   │   ├── repository/
 │   │   │   ├── entity/
 │   │   │   ├── dto/
