@@ -5,6 +5,8 @@ import com.oneseat.booking.dto.error.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.RedisSystemException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -27,8 +29,9 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), request);
     }
 
-    @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<ErrorResponse> handleDependencyUnavailable(DataAccessException exception,
+    @ExceptionHandler({DataAccessException.class, RedisConnectionFailureException.class,
+            RedisSystemException.class})
+    public ResponseEntity<ErrorResponse> handleDependencyUnavailable(Exception exception,
             HttpServletRequest request) {
         return response(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE",
                 "A required data service is temporarily unavailable.", request);
