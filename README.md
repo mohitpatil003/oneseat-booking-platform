@@ -333,13 +333,25 @@ The test targets and failure scenarios are defined in [`docs/requirements.md`](d
 
 Run these commands from the `booking-service` directory.
 
-Run the Event repository integration test:
+**1. Run the Event repository integration test**
 
 ```powershell
 .\mvnw.cmd -Dtest=EventRepositoryIntegrationTest test
+```
+
+**2. Run the complete test suite**
+
+```powershell
 .\mvnw.cmd clean test
+```
+
+**3. Run the full Maven verification lifecycle**
+
+```powershell
 .\mvnw.cmd clean verify
 ```
+
+PostgreSQL integration tests use Testcontainers. Docker must be available when these tests run.
 
 ---
 
