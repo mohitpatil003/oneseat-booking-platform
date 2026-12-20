@@ -329,6 +329,18 @@ Planned verification includes:
 
 The test targets and failure scenarios are defined in [`docs/requirements.md`](docs/requirements.md) and [`docs/failure-modes.md`](docs/failure-modes.md).
 
+### Booking Service — Local Test Commands
+
+Run these commands from the `booking-service` directory.
+
+Run the Event repository integration test:
+
+```powershell
+.\mvnw.cmd -Dtest=EventRepositoryIntegrationTest test
+.\mvnw.cmd clean test
+.\mvnw.cmd clean verify
+```
+
 ---
 
 ## Project Documentation
@@ -362,7 +374,7 @@ The key architecture decisions are recorded as ADRs:
 
 ## Current Project Status
 
-### Completed — Week 2: Implementation
+### In Progress — Week 2: Implementation
 
 - [x] Day 8: Created standalone Booking Service.
 - [x] Configured Java 21, Spring Boot 4.2.1 and Maven Wrapper.

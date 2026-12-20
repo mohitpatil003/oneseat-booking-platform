@@ -25,3 +25,17 @@ Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Dependencies point one way: controller to service to repository, client, redis or messaging. Entities import no other layer.
 - Naming: XxxController, XxxService, XxxRepository, XxxRequest, XxxResponse, XxxMapper, XxxException.
 - Test layout mirrors main packages: WebMvcTest for controllers, Mockito unit tests for services, Testcontainers for repositories and integration tests.
+
+## Integration Testing Rules
+
+- Use JUnit 5 for unit and integration tests.
+- Use Mockito for isolated service-layer unit tests.
+- Use Testcontainers when integration tests require real infrastructure.
+- The shared Booking Service `AbstractIntegrationTest` must start PostgreSQL only.
+- Do not start Redis or Kafka in the shared PostgreSQL integration-test base class unless a test explicitly requires those dependencies.
+- Create dedicated test infrastructure for Redis-specific and Kafka-specific integration tests.
+- Keep Testcontainers lifecycle compatible with Spring's cached application contexts. Do not allow a container to stop while a cached Spring context still depends on it.
+- Register dynamic container connection properties through `@DynamicPropertySource`.
+- Never hardcode dynamically mapped Testcontainers ports.
+- Do not mark a test or implementation task complete until the relevant Maven test command passes.
+- Do not change application architecture or remove application dependencies merely to work around an integration-test infrastructure issue.

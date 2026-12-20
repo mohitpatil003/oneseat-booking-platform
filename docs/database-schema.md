@@ -2,7 +2,16 @@
 
 ## 1. Scope
 
-This document records the Day 5 database design. It defines table ownership, important columns, constraints and indexes. SQL migrations and implementation details are added when the services are built.
+This document records the database design established on Day 5 and the database implementation completed during Day 9.
+
+It covers:
+- Database ownership for Booking, Payment and Notification services.
+- Table definitions, important columns, constraints and indexes.
+- Booking Service PostgreSQL persistence implementation.
+- Flyway database migrations and JPA entity mappings.
+- Database integration testing strategy.
+
+The Booking Service database schema has been implemented. Payment and Notification database schemas remain part of the planned implementation and will be updated as those services are developed.
 
 One PostgreSQL container hosts three separate databases:
 
@@ -22,7 +31,55 @@ Services must not read another service's database. There are no cross-database f
 - Redis stores temporary holds. A Hold is not a PostgreSQL table.
 - PostgreSQL in `booking_db` is the source of truth for booked seats.
 
-## 3. booking_db
+## 3. Implementation Status — Day 9
+
+### Booking Service Database
+
+The Booking Service PostgreSQL persistence layer has been implemented.
+
+- Database: `booking_db`
+- Database engine: PostgreSQL 17
+- Migration tool: Flyway
+- Initial migration: `V1__initial_schema.sql`
+- ORM: Spring Data JPA / Hibernate
+- Hibernate schema management: `ddl-auto: validate`
+
+### Implemented Tables
+
+The initial migration creates the following tables:
+
+- `events`
+- `seats`
+- `bookings`
+- `booking_seats`
+- `idempotency_records`
+- `outbox_events`
+
+### Implemented Persistence Components
+
+- JPA entities for the implemented database tables.
+- Spring Data JPA repositories.
+- Composite identifiers where required.
+- Database constraints and indexes defined in the Flyway migration.
+
+### Integration Testing
+
+- PostgreSQL integration tests use Testcontainers.
+- The shared `AbstractIntegrationTest` starts PostgreSQL and registers its connection properties through `@DynamicPropertySource`.
+- Redis and Kafka are intentionally excluded from the shared PostgreSQL integration-test base class.
+- Dedicated Redis and Kafka integration-test infrastructure will be introduced when those integrations are tested.
+
+### Verification
+
+The following commands have been executed successfully:
+
+```powershell
+.\mvnw.cmd -Dtest=EventRepositoryIntegrationTest test
+.\mvnw.cmd clean test
+.\mvnw.cmd clean verify
+```
+
+## 4. booking_db
 
 ### `events`
 
@@ -125,7 +182,7 @@ Stores events that must be published to Kafka after the booking transaction comm
 
 The outbox row is inserted in the same transaction that confirms the booking. A publisher sends unpublished rows and records `published_at` after successful publication.
 
-## 4. payment_db
+## 5. payment_db
 
 ### `payments`
 
@@ -176,7 +233,7 @@ Reconciliation:
 
 A transport timeout alone must not be treated as proof that no charge happened. If the GET request returns 404, booking-service retries POST /charges with the same booking ID and idempotency key. Payment-service must return or create only one durable payment operation for that booking.
 
-## 5. notification_db
+## 6. notification_db
 
 ### `processed_events`
 
@@ -190,7 +247,7 @@ Records Kafka messages already handled by notification-service.
 
 Constraint: composite primary key `(event_id, topic)`. A repeated delivery with the same event ID and topic is ignored.
 
-## 6. Index summary
+## 7. Index summary
 
 | Database | Table | Index |
 |---|---|---|
@@ -203,7 +260,7 @@ Constraint: composite primary key `(event_id, topic)`. A repeated delivery with 
 | `payment_db` | `payments` | Unique `booking_id` and unique `idempotency_key` |
 | `notification_db` | `processed_events` | Primary key `(event_id, topic)` |
 
-## 7. Booking-seat lifecycle decisions
+## 8. Booking-seat lifecycle decisions
 
 | Booking status | `booking_seats.released_at` | Seat claim |
 |---|---|---|
