@@ -1,0 +1,49 @@
+package com.oneseat.booking.exception;
+
+import com.oneseat.booking.common.CorrelationIdFilter;
+import com.oneseat.booking.dto.error.ErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import java.util.UUID;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
+            ConstraintViolationException.class})
+    public ResponseEntity<ErrorResponse> handleBadRequest(Exception exception, HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "The request is invalid.", request);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponse> handleDependencyUnavailable(DataAccessException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE",
+                "A required data service is temporarily unavailable.", request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpectedError(Exception exception, HttpServletRequest request) {
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
+                "An unexpected error occurred.", request);
+    }
+
+    private ResponseEntity<ErrorResponse> response(HttpStatus status, String code, String message,
+            HttpServletRequest request) {
+        Object id = request.getAttribute(CorrelationIdFilter.CORRELATION_ID_ATTRIBUTE);
+        String correlationId = id == null ? UUID.randomUUID().toString() : id.toString();
+        return ResponseEntity.status(status).body(new ErrorResponse(code, message, correlationId));
+    }
+}

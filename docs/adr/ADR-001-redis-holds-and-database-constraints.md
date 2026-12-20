@@ -22,15 +22,32 @@ Redis provides fast temporary reservation with TTL, but it must not be the sourc
 7. FAILED and EXPIRED bookings release their claims by setting released_at in the same database transaction as the status change.
 8. Redis holds are temporary coordination data. PostgreSQL is the source of truth for durable booking claims.
 
+## Redis Key Contract
+
+| Key | Value | TTL |
+|---|---|---|
+| `oneseat:hold:{<eventId>}:seat:<seatId>` | Owning `holdToken` | 300 seconds |
+| `oneseat:hold:{<eventId>}:token:<holdToken>` | JSON metadata: `holdToken`, `eventId`, `userId`, `seatIds`, ISO-8601 `expiresAt` | 300 seconds |
+
+The braces around `<eventId>` are Redis Cluster hash-tag syntax. Keys for one event share a hash slot so a Lua script can reserve or release a multi-seat hold atomically.
+
+Hold creation must atomically verify that the token key and every requested seat key are absent, then create all seat keys and token metadata with the same 300-second TTL. If any key is already present, create none.
+
+Release must compare each seat key's value with the supplied `holdToken` before deleting it. Never delete a key owned by a newer hold. Delete token metadata only when it still belongs to the same hold.
+
+Seat availability reads the seat key. A non-expired key means HELD. Redis expiry removes temporary holds automatically.
+
 ## Consequences
 
 - Redis provides fast temporary reservation and automatic expiry.
 - PostgreSQL protects durable seat ownership through constraints.
-- Seat availability must consider both Redis holds and active booking-seat claims.
-- Redis and PostgreSQL do not share a distributed transaction. The booking workflow must handle failures and reconciliation without assuming atomicity across both systems.
-- A Redis hold expiring must not make a seat available when an active PENDING or CONFIRMED booking-seat claim still exists.
+- Seat availability considers Redis holds and active booking-seat claims.
+- A CONFIRMED booking claim is SOLD. A PENDING booking claim is HELD.
+- Any active database claim is treated as unavailable even if its booking state is unexpectedly inconsistent; availability fails closed.
+- Redis hold expiry must not make a seat available while an active PENDING or CONFIRMED booking-seat claim exists.
+- Redis and PostgreSQL do not share a distributed transaction. The booking workflow must handle failures and reconciliation without assuming atomicity across them.
 
 ## Alternatives Considered
 
-- PostgreSQL-only holds: rejected because temporary reservation and expiration are better handled separately from durable claims.
+- PostgreSQL-only holds: rejected because temporary reservation and expiration are better handled separately from durable booking claims.
 - Redis-only seat ownership: rejected because Redis is not the durable source of truth for confirmed bookings.

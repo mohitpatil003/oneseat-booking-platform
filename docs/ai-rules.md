@@ -1,4 +1,4 @@
-﻿# AI rules for OneSeat
+# AI rules for OneSeat
 
 Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 
@@ -8,6 +8,17 @@ Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Never hardcode secrets; read them from environment variables.
 - Write the failing test first, then the minimal code. Do not touch unrelated files.
 - Read docs/requirements.md before implementing a story. One change per user story or task.
+
+## API Contract Rules
+
+- Treat `docs/api/endpoints.md` as the authoritative REST endpoint inventory.
+- Treat each service-specific OpenAPI YAML file as the source of truth for its API contract.
+- Before implementing an endpoint, read its complete OpenAPI operation, including parameters, headers, request schemas, response schemas and documented error responses.
+- Do not invent endpoints, request fields, response fields, validation constraints or HTTP status codes.
+- Keep controller mappings, DTOs, validation annotations, response codes and error bodies consistent with the existing contract.
+- If an API contract must change, explain the reason and proposed change first. Obtain explicit approval before modifying the endpoint inventory or OpenAPI specification.
+- Add tests that verify implementation against the documented contract.
+
 - booking_db (Postgres) is the source of truth for sold seats. Redis holds only temporary seat holds.
 - Booking confirmation idempotency is scoped by (user_id, endpoint, idempotency_key). The same scope and request body must return the original stored HTTP response. Reusing the same scope with a different request body must return HTTP 409 Conflict.
 - Idempotent replays must return the original stored response even if the booking state has subsequently changed. Use GET /bookings/{bookingId} to retrieve the latest booking status.
@@ -19,9 +30,8 @@ Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Each service is a standalone Maven project with its own pom.xml and mvnw; no parent pom, no shared library.
 - Each service owns its database; never read tables of another service or import its classes.
 - Services talk only through REST and Kafka; pass a correlation id header on every call.
-- Layers per service: controller, service, dto, entity, repository, mapper, exception, config, common (plus redis, client, messaging, provider, mail where needed).
+- Layers per service: controller, service, dto, entity, mapper, repository, exception, config, common (plus redis, client, messaging, provider, mail where needed).
 - Controllers handle HTTP only. Services hold business logic and transactions and return DTOs, never entities. Repositories contain queries only.
-- DTOs are Java records with validation annotations. Entities never appear in API responses.
 - Dependencies point one way: controller to service to repository, client, redis or messaging. Entities import no other layer.
 - Naming: XxxController, XxxService, XxxRepository, XxxRequest, XxxResponse, XxxMapper, XxxException.
 - Test layout mirrors main packages: WebMvcTest for controllers, Mockito unit tests for services, Testcontainers for repositories and integration tests.
@@ -32,7 +42,7 @@ Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Use Mockito for isolated service-layer unit tests.
 - Use Testcontainers when integration tests require real infrastructure.
 - The shared Booking Service `AbstractIntegrationTest` must start PostgreSQL only.
-- Do not start Redis or Kafka in the shared PostgreSQL integration-test base class unless a test explicitly requires those dependencies.
+- Do not start Redis or Kafka in the shared PostgreSQL integration-test base unless a test explicitly requires those dependencies.
 - Create dedicated test infrastructure for Redis-specific and Kafka-specific integration tests.
 - Keep Testcontainers lifecycle compatible with Spring's cached application contexts. Do not allow a container to stop while a cached Spring context still depends on it.
 - Register dynamic container connection properties through `@DynamicPropertySource`.
