@@ -140,7 +140,7 @@ booking-service/
       java/com/oneseat/booking/
         controller/
         service/
-        service/impl/
+          impl/
         dto/
         entity/
         repository/
@@ -158,7 +158,7 @@ booking-service/
       java/com/oneseat/booking/
         controller/
         service/
-        service/impl/
+          impl/
         repository/
 ```
 
@@ -171,7 +171,7 @@ payment-service/
       java/com/oneseat/payment/
         controller/
         service/
-        service/impl/
+          impl/
         dto/
         entity/
         repository/
@@ -187,7 +187,7 @@ payment-service/
       java/com/oneseat/payment/
         controller/
         service/
-        service/impl/
+          impl/
         repository/
 ```
 
@@ -200,7 +200,7 @@ notification-service/
       java/com/oneseat/notification/
         controller/
         service/
-        service/impl/
+          impl/
         dto/
         entity/
         repository/
@@ -217,7 +217,7 @@ notification-service/
       java/com/oneseat/notification/
         controller/
         service/
-        service/impl/
+          impl/
         repository/
 ```
 
