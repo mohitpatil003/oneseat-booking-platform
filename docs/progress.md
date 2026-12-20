@@ -109,22 +109,24 @@
 ## Day 9 – Booking Persistence and Integration Testing
 
 **Done:**
-- Implemented the initial PostgreSQL database schema using Flyway migration `V1__initial_schema.sql`.
+- Implemented the initial PostgreSQL schema using Flyway migration `V1__initial_schema.sql`.
 - Created JPA entities for Event, Seat, Booking, BookingSeat, IdempotencyRecord and OutboxEvent.
 - Implemented Spring Data JPA repositories.
-- Configured PostgreSQL connection properties using environment variables.
-- Enabled Hibernate schema validation using `ddl-auto: validate`.
-- Configured PostgreSQL integration testing using Testcontainers.
-- Implemented `EventRepositoryIntegrationTest` to verify event persistence and retrieval.
-- Updated the shared `AbstractIntegrationTest` to use PostgreSQL only.
-- Kept Redis and Kafka separate from the shared PostgreSQL integration-test infrastructure.
+- Configured Hibernate schema validation using `ddl-auto: validate`.
+- Configured PostgreSQL, Redis and Kafka Testcontainers in the booking-service integration test base.
+- Configured dynamic Spring properties to connect the application to the Testcontainers instances.
+- Implemented `InfrastructureIntegrationTest` to verify PostgreSQL, Redis and Kafka connectivity.
+- Implemented `EventRepositoryIntegrationTest` to verify event persistence and retrieval using PostgreSQL.
+- Kept integration-test infrastructure isolated within the booking-service test setup.
 
 **Verification completed:**
-- [x] `EventRepositoryIntegrationTest` passed.
-- [x] Complete booking-service test suite passed.
-- [x] Maven `clean verify` passed.
+- [x] PostgreSQL connectivity test passed.
+- [x] Redis connectivity test passed.
+- [x] Kafka connectivity test passed.
+- [x] Event repository integration test passed.
+- [x] Complete booking-service test suite passed using Maven `clean verify`.
 
-**Outcome:** Booking Service persistence foundation implemented and verified successfully.
+**Outcome:** Booking Service persistence and integration-test infrastructure configured and verified with PostgreSQL, Redis and Kafka Testcontainers.
 
 **Next:** Day 10 – Continue implementing the next Booking Service functionality according to the project plan.
 
