@@ -7,9 +7,9 @@ OneSeat is a backend-focused event seat-booking platform designed to handle conc
 
 The project focuses on backend engineering concepts such as concurrency control, database constraints, idempotency, distributed service communication, failure recovery, and performance testing.
 
-> **Project status:** Architecture and design completed through Day 7.
-> Day 8 completed: Booking Service project foundation established.
-> Day 9: Database schema, domain entities, repositories and persistence tests.
+> **Project status:** Architecture and design completed through Day 7.  
+> Day 8 completed: Booking Service project foundation established.  
+> Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.
 
 ---
 
@@ -362,29 +362,26 @@ The key architecture decisions are recorded as ADRs:
 
 ## Current Project Status
 
-### Completed — Week 1: Design
-
-- [x] Requirements and user stories.
-- [x] Non-functional requirements.
-- [x] System architecture and domain model.
-- [x] Database schema and API contracts.
-- [x] Kafka event contracts and failure analysis.
-- [x] Five Architecture Decision Records.
-- [x] MVP scope review and retrospective.
-
-### In Progress — Week 2: Implementation
+### Completed — Week 2: Implementation
 
 - [x] Day 8: Created standalone Booking Service.
-- [x] Configured Java 21 and Spring Boot 4.2.1.
-- [x] Configured Maven Wrapper and dependencies.
-- [x] Configured PostgreSQL, Redis and Kafka.
-- [x] Added Flyway configuration and initial migration.
-- [x] Added application context test.
+- [x] Configured Java 21, Spring Boot 4.2.1 and Maven Wrapper.
+- [x] Established Booking Service package structure.
+- [x] Configured PostgreSQL, Redis and Kafka application properties.
 - [x] Prepared Docker Compose infrastructure.
+- [x] Day 9: Implemented initial Flyway database migration.
+- [x] Created booking-domain JPA entities.
+- [x] Implemented Spring Data JPA repositories.
+- [x] Configured PostgreSQL Testcontainers integration testing.
+- [x] Verified Event repository persistence and retrieval.
+- [x] Verified complete booking-service test suite.
+- [x] Verified Maven `clean verify`.
+
+**Day 9 outcome:** Booking Service persistence implementation and automated tests successfully verified.
 
 ### Next
 
-- [ ] Day 9: Implement database schema, domain entities, repositories and persistence tests.
+- [ ] Day 10: Continue Booking Service implementation according to the project plan.
 
 Implementation and verification status will be updated as the project progresses.
 
