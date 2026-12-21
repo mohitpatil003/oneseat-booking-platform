@@ -10,7 +10,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > **Project status:** Architecture and design completed through Day 7.  
 > Day 8 completed: Booking Service project foundation established.  
 > Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
-> Day 10 completed and verified: Booking Service service interfaces and implementations; full Maven clean verify passed locally.
+> Day 10 implementation committed: event creation and listing APIs, request validation and MVC exception-response tests. Local Maven and runtime Swagger verification are pending.
 
 ---
 
@@ -267,6 +267,7 @@ The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](d
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `POST` | `/events` | Create an event and generate its seats |
+| `GET` | `/events` | List all events |
 | `GET` | `/events/{eventId}/seats` | Retrieve seat availability |
 | `POST` | `/events/{eventId}/holds` | Hold one to four seats |
 | `DELETE` | `/holds/{holdToken}` | Release a temporary hold |
@@ -404,18 +405,22 @@ The key architecture decisions are recorded as ADRs:
 
 **Day 9 outcome:** Booking Service persistence implementation and automated tests successfully verified.
 
-### Day 10 — Service Layer Refactor
+### Day 10 — Event APIs, Validation and Service Layer
 
-- [x] Introduced `EventService` and `SeatAvailabilityService` interfaces.
-- [x] Added `EventServiceImpl` and `SeatAvailabilityServiceImpl` under `service/impl/`.
-- [x] Kept the Event Controller dependent on service interfaces.
-- [x] Updated service unit tests to test implementation classes.
-- [x] Documented the service interface and implementation convention.
-- [x] Ran the complete Booking Service test suite locally.
-- [x] Verified Maven `clean verify` locally.
-- [x] Verified Spring application context startup.
+- [x] Introduced `EventService` and `SeatAvailabilityService` interfaces with separate implementations.
+- [x] Implemented `POST /events` to create events and generate seats.
+- [x] Implemented `GET /events` to list events; an empty collection returns an empty array.
+- [x] Preserved `GET /events/{eventId}/seats` for seat availability.
+- [x] Added MVC tests for event creation/listing, empty listing, invalid input, malformed JSON and seat availability.
+- [x] Added MVC coverage for consistent 400, 404, 500 and 503 error JSON responses and invalid correlation IDs.
+- [x] Updated the endpoint inventory and Booking Service OpenAPI specification.
 
-**Day 10 outcome:** Service-layer refactoring, implementation structure, documentation and local verification completed successfully.
+**Verification still required locally:**
+- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`.
+- [ ] Start the service and verify Swagger UI and `/v3/api-docs`.
+- [ ] Execute the event API happy-path and invalid-input checks.
+
+**Day 10 outcome:** Event API implementation, service-layer separation, contract updates and automated test code are committed. Local Maven and runtime verification are pending.
 
 ### Next
 

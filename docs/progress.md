@@ -135,7 +135,8 @@
 ## Day 10 – Event APIs, Validation and Service Layer
 
 **Implemented:**
-- Preserved the Event and Seat service-interface/implementation separation introduced earlier in Day 10.
+- Introduced `EventService` and `SeatAvailabilityService` interfaces with separate `EventServiceImpl` and `SeatAvailabilityServiceImpl` implementations under `service/impl/`.
+- Kept `EventController` dependent on service interfaces and retained the existing seat-availability behaviour.
 - Implemented `POST /events` to create an event and generate the requested seats.
 - Implemented `GET /events` to list all events using response DTOs; an empty event collection returns an empty JSON array.
 - Kept `GET /events/{eventId}/seats` for seat availability.
