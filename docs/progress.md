@@ -285,7 +285,8 @@ Completed the initial requirements and architecture design, documented five arch
 - Kept Redis release outside the database transaction. Redis cleanup is attempted only after PostgreSQL commits; cleanup failure does not undo the durable seat claim.
 - Mapped PostgreSQL data-integrity conflicts to HTTP 409. The existing partial unique index on active booking-seat claims remains the final protection against duplicate bookings.
 - Added configurable per-seat amount in integer cents using `BOOKING_PRICE_PER_SEAT_CENTS`. The default of 1000 cents is a development placeholder and must be overridden for any real pricing scenario.
-- Added integration tests for successful confirmation, expired and wrong-owner holds, insufficient TTL, idempotent replay, request-hash conflict, existing database claims and ten concurrent database attempts after Redis state is cleared.
+- Added integration tests for successful confirmation and post-commit Redis cleanup, expired and wrong-token holds, wrong-owner holds, insufficient TTL, idempotent replay and request-hash conflict, a pre-existing `CONFIRMED` booking with an active seat claim, and ten concurrent database attempts after Redis state is cleared.
+- Added MVC coverage proving database constraint violations return a clean HTTP 409 `SEAT_UNAVAILABLE` response.
 - Updated the Booking Service OpenAPI contract, endpoint inventory, database schema notes and README.
 
 **Local verification required after pull:**
