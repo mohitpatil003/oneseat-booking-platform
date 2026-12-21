@@ -306,23 +306,27 @@ Completed the initial requirements and architecture design, documented five arch
 
 ## Day 14 – Hold Hardening and Week 2 Retrospective
 
-**Status: Implementation committed; local verification pending.**
+**Status: Hold hardening tests, retrospective and booking retrieval API committed; local verification and release checks pending.**
 
 **Implemented:**
 - Added an MVC test proving a valid four-seat hold request returns all four requested seat IDs.
 - Added a service-layer test proving a five-seat request is rejected before any repository or Redis interaction.
 - Added a concurrent Redis integration test in which two users request overlapping four-seat holds at the same time. The test asserts exactly one complete hold succeeds, every winning seat key belongs to that hold, and the losing request leaves no partial seat keys or token metadata.
 - Reviewed the remaining Week 2 backlog and recorded the retrospective below.
-- No production implementation, API contract, dependency or architecture change was required; the existing four-seat validation and atomic Lua reservation remain in place.
+- Added owner-checked `GET /bookings/{bookingId}` to return the latest persisted booking status and its seat IDs.
+- Added `BookingQueryService` and its implementation, a repository query for the booking's seat IDs, and an HTTP 403 `BOOKING_NOT_OWNED` error mapping.
+- Added MVC, service unit and database integration coverage for successful retrieval, owner validation, missing bookings and returned seat IDs.
+- No database migration or Payment Service change is required; the existing four-seat validation and atomic Lua reservation remain in place.
 
 **Local verification required:**
-- [ ] Run the targeted controller and service tests.
+- [ ] Run the targeted hold controller and service tests.
+- [ ] Run the booking retrieval controller, service and database integration tests.
 - [ ] Run the Redis Testcontainers integration tests, including the concurrent overlapping-hold scenario.
 - [ ] Run the complete Booking Service Maven `clean verify` lifecycle.
-- [ ] Review the Booking Service GitHub Actions result after the test changes are pushed.
+- [ ] Review the Booking Service GitHub Actions result for the API implementation commit.
 - [ ] After all required verification succeeds, create and push the annotated `v0.1` tag.
 
-**Day 14 outcome:** The hardening tests and Week 2 review are recorded. Day 14 and the `v0.1` release remain pending until local verification succeeds.
+**Day 14 outcome:** Hold hardening tests, owner-checked booking retrieval and the Week 2 review are recorded. Day 14 and the `v0.1` release remain pending until local verification and CI succeed.
 
 ---
 

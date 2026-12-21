@@ -8,7 +8,7 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 
 - `X-Correlation-Id`: carried on every request and every inter-service call.
 - `Idempotency-Key`: required on booking confirmation. Payment-service uses the booking ID as the charge idempotency key.
-- `userId`: supplied with booking operations that need to identify the caller and verify hold ownership. JWT authentication is out of scope for this version.
+- `userId`: supplied with hold and booking operations to identify the caller and verify ownership. It is a development identity header, not authentication; JWT authentication is out of scope.
 
 ## booking-service - Port 8081
 
@@ -20,7 +20,7 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 | `POST`   | `/events/{eventId}/holds` | Hold one to four seats for five minutes; the operation is all-or-nothing and returns a hold token. |
 | `DELETE` | `/holds/{holdToken}`      | Release a hold immediately after verifying its owner.                                              |
 | `POST`   | `/bookings/confirm`       | Create a PENDING booking and durable seat claims from a valid hold. Requires `Idempotency-Key`; payment is not called in Day 13. |
-| `GET`    | `/bookings/{bookingId}`   | Retrieve the booking status.                                                                       |
+| `GET`    | `/bookings/{bookingId}`   | Retrieve the latest persisted booking status and seat IDs; only the booking owner may access it (403 for another user, 404 when absent). |
 
 ## payment-service - Port 8082
 

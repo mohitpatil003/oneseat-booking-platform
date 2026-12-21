@@ -54,6 +54,12 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.FORBIDDEN, "HOLD_NOT_OWNED", exception.getMessage(), request);
     }
 
+    @ExceptionHandler(BookingOwnershipException.class)
+    public ResponseEntity<ErrorResponse> handleBookingOwnership(BookingOwnershipException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.FORBIDDEN, "BOOKING_NOT_OWNED", exception.getMessage(), request);
+    }
+
     @ExceptionHandler({DataAccessException.class, RedisConnectionFailureException.class,
             RedisSystemException.class})
     public ResponseEntity<ErrorResponse> handleDependencyUnavailable(Exception exception,

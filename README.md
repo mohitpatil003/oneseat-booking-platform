@@ -14,7 +14,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
 > Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
 > Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
-> Day 14 hardening tests and Week 2 retrospective added; local verification and the v0.1 release remain pending.
+> Day 14 hardening tests, Week 2 retrospective and owner-checked booking retrieval API committed; local verification and the v0.1 release remain pending.
 
 ---
 
@@ -276,7 +276,7 @@ The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](d
 | `POST` | `/events/{eventId}/holds` | Hold one to four seats |
 | `DELETE` | `/holds/{holdToken}` | Release a temporary hold |
 | `POST` | `/bookings/confirm` | Create a PENDING booking from a valid hold; payment is not initiated in Day 13 |
-| `GET` | `/bookings/{bookingId}` | Retrieve booking status |
+| `GET` | `/bookings/{bookingId}` | Retrieve latest booking status and seat IDs; only the booking owner may access it |
 
 ### payment-service — Port 8082
 
@@ -339,19 +339,25 @@ The test targets and failure scenarios are defined in [`docs/requirements.md`](d
 
 Run these commands from the `booking-service` directory.
 
-**1. Run the Event repository integration test**
+**1. Run booking retrieval API tests**
+
+```powershell
+.\mvnw.cmd "-Dtest=BookingControllerWebMvcTest,BookingQueryServiceImplTest,BookingConfirmationServiceIntegrationTest" test
+```
+
+**2. Run the Event repository integration test**
 
 ```powershell
 .\mvnw.cmd -Dtest=EventRepositoryIntegrationTest test
 ```
 
-**2. Run the complete test suite**
+**3. Run the complete test suite**
 
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-**3. Run the full Maven verification lifecycle**
+**4. Run the full Maven verification lifecycle**
 
 ```powershell
 .\mvnw.cmd clean verify

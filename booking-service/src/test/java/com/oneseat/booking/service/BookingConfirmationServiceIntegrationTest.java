@@ -36,6 +36,9 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
     private BookingConfirmationService bookingConfirmationService;
 
     @Autowired
+    private BookingQueryService bookingQueryService;
+
+    @Autowired
     private BookingConfirmationTransactionService transactionService;
 
     @Autowired
@@ -272,6 +275,21 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
         } finally {
             executor.shutdownNow();
         }
+    }
+
+
+    @Test
+    void shouldRetrievePersistedBookingAndItsSeatIdsForOwner() throws Exception {
+        TestEvent event = createEvent(2);
+        String token = createHold(event, "user-one", Duration.ofMinutes(5));
+        BookingConfirmationService.ConfirmationResult confirmation = bookingConfirmationService.confirm(
+                "user-one", "query-booking-" + UUID.randomUUID(), new ConfirmBookingRequest(token));
+
+        BookingResponse retrieved = bookingQueryService.getBooking("user-one", confirmation.booking().bookingId());
+
+        assertThat(retrieved).isEqualTo(confirmation.booking());
+        assertThat(retrieved.status()).isEqualTo(BookingStatus.PENDING);
+        assertThat(retrieved.seatIds()).containsExactlyInAnyOrderElementsOf(event.seatIds());
     }
 
     private TestEvent createEvent(int numberOfSeats) {

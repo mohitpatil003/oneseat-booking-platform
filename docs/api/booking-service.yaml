@@ -236,7 +236,8 @@ paths:
     get:
       tags:
         - Bookings
-      summary: Retrieve booking status
+      summary: Retrieve the latest booking status (owner only)
+      description: Returns the latest persisted booking state and associated seat IDs. The required userId header must identify the booking owner.
       operationId: getBooking
       parameters:
         - name: bookingId
@@ -257,6 +258,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':

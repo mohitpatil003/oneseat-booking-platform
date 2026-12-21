@@ -11,4 +11,6 @@ public interface BookingSeatRepository
         extends JpaRepository<BookingSeat, BookingSeatId> {
 
     List<BookingSeat> findByEventIdAndReleasedAtIsNull(UUID eventId);
+
+    List<BookingSeat> findById_BookingIdOrderById_SeatIdAsc(UUID bookingId);
 }

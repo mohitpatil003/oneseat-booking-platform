@@ -3,8 +3,11 @@ package com.oneseat.booking.controller;
 import com.oneseat.booking.dto.booking.BookingResponse;
 import com.oneseat.booking.dto.booking.ConfirmBookingRequest;
 import com.oneseat.booking.entity.BookingStatus;
+import com.oneseat.booking.exception.BookingOwnershipException;
 import com.oneseat.booking.exception.IdempotencyConflictException;
+import com.oneseat.booking.exception.ResourceNotFoundException;
 import com.oneseat.booking.service.BookingConfirmationService;
+import com.oneseat.booking.service.BookingQueryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,6 +22,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +38,9 @@ class BookingControllerWebMvcTest {
 
     @MockitoBean
     private BookingConfirmationService bookingConfirmationService;
+
+    @MockitoBean
+    private BookingQueryService bookingQueryService;
 
     @Test
     void shouldConfirmBookingAndReturn201() throws Exception {
@@ -109,4 +116,60 @@ class BookingControllerWebMvcTest {
                 .andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"))
                 .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
     }
+@Test
+    void shouldRetrieveBookingForItsOwner() throws Exception {
+        UUID bookingId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        UUID seatId = UUID.randomUUID();
+        BookingResponse response = new BookingResponse(
+                bookingId, eventId, "user-one", List.of(seatId), 1_000L,
+                BookingStatus.PENDING, Instant.parse("2026-12-22T10:00:00Z"));
+        when(bookingQueryService.getBooking("user-one", bookingId)).thenReturn(response);
+
+        mockMvc.perform(get("/bookings/{bookingId}", bookingId)
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Correlation-Id", CORRELATION_ID))
+                .andExpect(jsonPath("$.bookingId").value(bookingId.toString()))
+                .andExpect(jsonPath("$.eventId").value(eventId.toString()))
+                .andExpect(jsonPath("$.seatIds[0]").value(seatId.toString()))
+                .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    void shouldReturn403WhenAnotherUserRequestsBooking() throws Exception {
+        UUID bookingId = UUID.randomUUID();
+        when(bookingQueryService.getBooking("user-two", bookingId))
+                .thenThrow(new BookingOwnershipException("The caller does not own this booking."));
+
+        mockMvc.perform(get("/bookings/{bookingId}", bookingId)
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-two"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("BOOKING_NOT_OWNED"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
+    @Test
+    void shouldReturn404WhenBookingDoesNotExist() throws Exception {
+        UUID bookingId = UUID.randomUUID();
+        when(bookingQueryService.getBooking("user-one", bookingId))
+                .thenThrow(new ResourceNotFoundException("Booking was not found."));
+
+        mockMvc.perform(get("/bookings/{bookingId}", bookingId)
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+    }
+
+    @Test
+    void shouldReturn400WhenUserIdHeaderIsMissing() throws Exception {
+        mockMvc.perform(get("/bookings/{bookingId}", UUID.randomUUID())
+                        .header("X-Correlation-Id", CORRELATION_ID))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
 }
