@@ -194,6 +194,25 @@ class EventControllerWebMvcTest {
     }
 
     @Test
+    void shouldGenerateCorrelationIdWhenHeaderIsMissing() throws Exception {
+        when(eventService.getEvents()).thenReturn(List.of());
+
+        mockMvc.perform(get("/events"))
+                .andExpect(status().isOk())
+                .andExpect(result -> UUID.fromString(
+                        result.getResponse().getHeader("X-Correlation-Id")));
+    }
+
+    @Test
+    void shouldRejectMultipleCorrelationIdHeaders() throws Exception {
+        mockMvc.perform(get("/events")
+                        .header("X-Correlation-Id", CORRELATION_ID, UUID.randomUUID().toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_CORRELATION_ID"))
+                .andExpect(header().exists("X-Correlation-Id"));
+    }
+
+    @Test
     void shouldRejectInvalidCorrelationIdWithConsistentErrorJson() throws Exception {
         mockMvc.perform(get("/events").header("X-Correlation-Id", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
