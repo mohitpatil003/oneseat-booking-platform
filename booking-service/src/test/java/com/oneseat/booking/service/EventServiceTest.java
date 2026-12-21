@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -48,5 +49,29 @@ class EventServiceTest {
         assertEquals(List.of("1", "2", "3"), savedSeats.stream().map(Seat::getLabel).toList());
         assertEquals(java.util.Collections.nCopies(3, response.id()),
                 savedSeats.stream().map(Seat::getEventId).toList());
+    }
+
+    @Test
+    void shouldReturnAllEventsAsResponseDtos() {
+        Event first = new Event(UUID.randomUUID(), "Concert",
+                Instant.parse("2027-01-10T18:00:00Z"), 3);
+        Event second = new Event(UUID.randomUUID(), "Theatre",
+                Instant.parse("2027-02-10T18:00:00Z"), 5);
+        when(eventRepository.findAll()).thenReturn(List.of(first, second));
+
+        List<EventResponse> responses = eventService.getEvents();
+
+        assertEquals(2, responses.size());
+        assertEquals("Concert", responses.get(0).name());
+        assertEquals("Theatre", responses.get(1).name());
+        verify(eventRepository).findAll();
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoEventsExist() {
+        when(eventRepository.findAll()).thenReturn(List.of());
+
+        assertEquals(List.of(), eventService.getEvents());
+        verify(eventRepository).findAll();
     }
 }

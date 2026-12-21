@@ -132,27 +132,27 @@
 
 ---
 
-## Day 10 – Service Interface and Implementation Refactor
+## Day 10 – Event APIs, Validation and Service Layer
 
-**Implemented and committed:**
-- Converted `EventService` into a business service interface.
-- Added `EventServiceImpl` under `service/impl/` and moved the existing event creation logic without changing its behavior.
-- Converted `SeatAvailabilityService` into a business service interface.
-- Added `SeatAvailabilityServiceImpl` under `service/impl/` and preserved the existing availability and Redis fail-closed logic.
-- Kept `EventController` dependent on service interfaces.
-- Updated service unit tests to instantiate the implementation classes.
-- Updated architecture documentation, AI development rules, and README structure/status.
-- Documented the same convention for future services without creating empty Payment or Notification service classes.
+**Implemented:**
+- Preserved the Event and Seat service-interface/implementation separation introduced earlier in Day 10.
+- Implemented `POST /events` to create an event and generate the requested seats.
+- Implemented `GET /events` to list all events using response DTOs; an empty event collection returns an empty JSON array.
+- Kept `GET /events/{eventId}/seats` for seat availability.
+- Added the event-listing operation to `EventService` and implemented it in `EventServiceImpl` using `EventRepository.findAll()`.
+- Kept event creation transactional and event listing read-only transactional.
+- Updated the authoritative endpoint inventory and Booking Service OpenAPI contract for `GET /events`.
+- Added MVC tests for successful event creation and listing, empty listing, request validation, malformed JSON, seat availability, not-found error formatting and invalid correlation IDs.
+- Added service tests for event listing and the empty-result case.
 
-**Verification completed:**
-- [x] Complete Booking Service test suite passes.
-- [x] Maven `clean verify` passes.
-- [x] Spring application context starts with the new implementation beans.
+**Verification status:**
+- [ ] Run Booking Service Maven `clean verify` locally after pulling the commit.
+- [ ] Verify Swagger UI and generated OpenAPI document at runtime.
+- [ ] Execute the event API happy-path and invalid-input checks against the running service.
 
-**Outcome:** Booking Service service-layer refactoring and documentation completed. All local Maven verification checks passed.
+**Outcome:** Day 10 implementation is committed; runtime and Maven verification remain pending on the local development environment.
 
 **Next:** Day 11 – Continue Booking Service implementation according to the project plan.
-
 ---
 
 # Week 1 Retrospective

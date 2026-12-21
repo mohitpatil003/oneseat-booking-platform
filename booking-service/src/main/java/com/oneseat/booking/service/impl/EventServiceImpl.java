@@ -36,7 +36,19 @@ public class EventServiceImpl implements EventService {
         }
         seatRepository.saveAll(seats);
 
-        return new EventResponse(savedEvent.getId(), savedEvent.getName(),
-                savedEvent.getStartsAt(), savedEvent.getSeatCount());
+        return toResponse(savedEvent);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EventResponse> getEvents() {
+        return eventRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private EventResponse toResponse(Event event) {
+        return new EventResponse(event.getId(), event.getName(),
+                event.getStartsAt(), event.getSeatCount());
     }
 }

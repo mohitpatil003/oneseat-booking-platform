@@ -20,6 +20,32 @@ tags:
 paths:
 
   /events:
+    get:
+      tags:
+        - Events
+      summary: List all events
+      operationId: getEvents
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Events returned; an empty array is returned when no events exist
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
     post:
       tags:
         - Events

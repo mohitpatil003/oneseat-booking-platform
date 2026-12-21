@@ -15,6 +15,7 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 | Method   | Endpoint                  | Purpose                                                                                            |
 |----------|---------------------------|----------------------------------------------------------------------------------------------------|
 | `POST`   | `/events`                 | Create an event and generate its seats.                                                            |
+| `GET`    | `/events`                 | List all events; returns an empty array when no events exist.                                      |
 | `GET`    | `/events/{eventId}/seats` | Return seat availability as `AVAILABLE`, `HELD` or `SOLD`.                                         |
 | `POST`   | `/events/{eventId}/holds` | Hold one to four seats for five minutes; the operation is all-or-nothing and returns a hold token. |
 | `DELETE` | `/holds/{holdToken}`      | Release a hold immediately after verifying its owner.                                              |
