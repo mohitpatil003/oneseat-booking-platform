@@ -407,7 +407,7 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 10 — Event APIs, Validation and Service Layer
 
-<badge>Implementation complete; final local verification pending</badge>
+**Status: Implementation complete; final local verification pending.**
 
 - [x] Introduced `EventService` and `SeatAvailabilityService` interfaces with separate implementations.
 - [x] Implemented `POST /events` to create events and generate seats.
@@ -426,8 +426,8 @@ The key architecture decisions are recorded as ADRs:
 - [x] A malformed UUID returned HTTP 400.
 
 **Remaining local verification before Day 10 can be closed:**
-- [ ] Run `.`\`mvnw.cmd -Dtest=CorrelationIdFilterTest test` from `booking-service`.
-- [ ] Run `.`\`mvnw.cmd clean verify` from `booking-service`.
+- [ ] Run `.\mvnw.cmd -Dtest=CorrelationIdFilterTest test` from `booking-service`.
+- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`.
 - [ ] Verify Swagger UI and `/v3/api-docs` load without a manually supplied correlation ID.
 - [ ] Execute a runtime event API smoke test covering successful creation (201), listing, generated seat retrieval, invalid input (400) and unknown event (404).
 
