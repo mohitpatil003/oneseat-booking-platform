@@ -157,11 +157,21 @@
 - Documented correlation ID semantics and the planned REST/Kafka propagation contract. Downstream propagation remains for the respective service integration work.
 
 **Verification status:**
-- [ ] Run Booking Service Maven `clean verify` locally after pulling the commit.
-- [ ] Verify Swagger UI and generated OpenAPI document at runtime.
-- [ ] Execute the event API happy-path and invalid-input checks against the running service.
 
-**Outcome:** Day 10 implementation is committed; runtime and Maven verification remain pending on the local development environment.
+Implementation and test coverage are committed. The following manual correlation-ID smoke checks were confirmed in the PowerShell output shared on December 21, 2026:
+
+- [x] `GET /events` without an incoming `X-Correlation-Id` returned HTTP 200 and a generated UUID response header.
+- [x] `GET /events` with a valid UUID preserved the same UUID in the response header.
+- [x] `GET /events` with a malformed correlation ID returned HTTP 400 with `INVALID_CORRELATION_ID`.
+
+**Remaining local verification before Day 10 can be fully closed:**
+
+- [ ] Run `.`\`mvnw.cmd -Dtest=CorrelationIdFilterTest test` after pulling the latest commits; confirm MDC setup and cleanup tests pass.
+- [ ] Run `.`\`mvnw.cmd clean verify` from `booking-service`; confirm the complete test suite and Maven verification lifecycle pass.
+- [ ] Verify Swagger UI at `/swagger-ui/index.html` and the OpenAPI document at `/v3/api-docs` load successfully without a manually supplied correlation ID.
+- [ ] Complete a runtime event API smoke test: valid `POST /events` returns 201 and creates the requested seats; `GET /events` lists the event; `GET /events/{eventId}/seats` returns the generated seats; invalid event input returns 400; an unknown event returns 404.
+
+**Day 10 outcome:** API implementation, service-layer separation, validation/error handling, OpenAPI contract updates, correlation-ID logging implementation and automated test code are committed. Three live correlation-ID checks have been confirmed. Day 10 is implementation-complete, but final local verification is still pending.
 
 **Next:** Day 11 – Continue Booking Service implementation according to the project plan.
 ---
