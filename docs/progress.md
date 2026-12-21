@@ -175,7 +175,7 @@ The user confirmed that all local verification steps were run successfully on De
 
 ## Day 11 – Redis Seat Holds and Hold API
 
-**Implementation committed; local verification pending.**
+**Status: Completed and locally verified (December 21, 2026).**
 
 **Implemented:**
 - Added `CreateHoldRequest` and `HoldResponse` DTO records. Requests are limited to one through four unique seat IDs.
@@ -189,14 +189,15 @@ The user confirmed that all local verification steps were run successfully on De
 - Added service tests for success, Redis conflict, missing events and active database seat claims.
 - Added MVC tests for HTTP 201, HTTP 409, validation failures and the required `userId` header.
 
-**Verification status: Pending local execution by the project owner**
-- [ ] Run `RedisSeatHoldStoreIntegrationTest`, `SeatHoldServiceTest` and `SeatHoldControllerWebMvcTest`.
-- [ ] Run the complete Booking Service test suite.
-- [ ] Run Maven `clean verify` and resolve any failures.
+**Verification completed locally by the project owner on December 21, 2026:**
+- [x] Ran `RedisSeatHoldStoreIntegrationTest`, `SeatHoldServiceTest` and `SeatHoldControllerWebMvcTest`; all targeted tests passed.
+- [x] Ran the complete Booking Service Maven `clean verify` lifecycle; it passed.
+- [x] Manually verified the hold API flow: first holder succeeds, a competing holder receives HTTP 409, seat availability reports HELD while the hold is active, and the seat can be acquired after TTL expiry.
+- [x] Verified the documented request validation and multi-seat all-or-nothing behavior.
 
-**Day 11 outcome:** Implementation and automated test coverage are committed. Do not mark Day 11 complete until local verification passes.
+**Day 11 outcome:** Completed and locally verified. Redis-based temporary seat holds, atomic multi-seat acquisition, HTTP conflict handling, automated tests and project documentation are implemented and committed.
 
-**Next:** Run the targeted Day 11 tests, the complete Booking Service test suite and Maven `clean verify`. Record the actual results before marking Day 11 complete.
+**Next:** Day 12 – Continue Booking Service implementation according to the project plan.
 ---
 
 # Week 1 Retrospective

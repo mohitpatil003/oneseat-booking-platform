@@ -429,17 +429,20 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 11 — Redis Seat Holds and Hold API
 
-**Implementation committed; local verification pending.**
+**Status: Completed and locally verified (December 21, 2026).**
 
 - [x] Added Redis atomic seat-hold storage with a configurable five-minute TTL.
-- [x] Added the existing documented hold endpoint with request validation and HTTP 409 conflict handling.
+- [x] Added the documented hold endpoint with request validation and HTTP 409 conflict handling.
 - [x] Added Redis integration, service and MVC tests.
-- [ ] Run targeted Day 11 tests locally.
-- [ ] Run the complete Booking Service `clean verify` lifecycle locally.
+- [x] Ran the targeted Day 11 tests locally; all passed.
+- [x] Ran the complete Booking Service Maven `clean verify` lifecycle locally; it passed.
+- [x] Manually verified successful holds, competing-holder conflict, HELD availability status and reacquisition after expiration.
 
-**Day 11 outcome:** Implementation committed; local verification pending.
+**Day 11 outcome:** Completed and locally verified. See [`docs/progress.md`](docs/progress.md) for implementation and verification details.
 
-**Next:** Run the targeted Day 11 tests, the complete Booking Service test suite and Maven `clean verify`.
+### Next
+
+- [ ] Day 12: Continue Booking Service implementation according to the project plan.
 
 ---
 
