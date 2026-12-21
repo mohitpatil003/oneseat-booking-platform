@@ -1,4 +1,3 @@
-
 package com.oneseat.booking.entity;
 
 import tools.jackson.databind.JsonNode;
@@ -58,5 +57,16 @@ public class IdempotencyRecord {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public void complete(int status, JsonNode body) {
+        if (status < 200 || body == null) {
+            throw new IllegalArgumentException("A completed idempotency response needs a successful status and body.");
+        }
+        if (responseStatus != null || responseBody != null) {
+            throw new IllegalStateException("The idempotency response is already complete.");
+        }
+        this.responseStatus = status;
+        this.responseBody = body;
     }
 }

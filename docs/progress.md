@@ -271,3 +271,26 @@ Completed the initial requirements and architecture design, documented five arch
 # Week 2 – Implementation
 
 **Focus:** Implement the Booking Service incrementally, starting with database design, domain entities, repositories, and tested booking workflows.
+
+## Day 13 – Booking Confirmation and Database-Enforced Seat Claims
+
+**Status: Implementation committed; local verification by the project owner is pending.**
+
+**Implemented:**
+- Added `POST /bookings/confirm` with `userId`, `Idempotency-Key` and a request body containing the opaque hold token.
+- Added atomic Redis hold validation that checks token metadata, ownership, every held seat key and at least ten seconds of remaining TTL.
+- Added Flyway migration `V2__use_string_user_ids.sql`. It converts the booking and idempotency `user_id` columns from UUID to VARCHAR so they match the existing string-based hold API. Migration V1 remains unchanged.
+- Added a separate transactional booking writer. It creates a `PENDING` booking, inserts durable booking-seat claims and stores the idempotency response in the same PostgreSQL transaction.
+- Used `INSERT ... ON CONFLICT DO NOTHING` and `SELECT ... FOR UPDATE` to serialize concurrent requests with the same idempotency scope.
+- Kept Redis release outside the database transaction. Redis cleanup is attempted only after PostgreSQL commits; cleanup failure does not undo the durable seat claim.
+- Mapped PostgreSQL data-integrity conflicts to HTTP 409. The existing partial unique index on active booking-seat claims remains the final protection against duplicate bookings.
+- Added configurable per-seat amount in integer cents using `BOOKING_PRICE_PER_SEAT_CENTS`. The default of 1000 cents is a development placeholder and must be overridden for any real pricing scenario.
+- Added integration tests for successful confirmation, expired and wrong-owner holds, insufficient TTL, idempotent replay, request-hash conflict, existing database claims and ten concurrent database attempts after Redis state is cleared.
+- Updated the Booking Service OpenAPI contract, endpoint inventory, database schema notes and README.
+
+**Local verification required after pull:**
+- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`; Docker must be running for Testcontainers.
+- [ ] Confirm the ten-thread concurrency test reports exactly one successful booking and one active booking-seat claim.
+- [ ] Manually verify the documented POST confirmation scenarios before marking Day 13 complete.
+
+**Day 13 outcome:** Implementation and automated tests have been added. Do not mark Day 13 complete until the local Maven verification and API checks pass.

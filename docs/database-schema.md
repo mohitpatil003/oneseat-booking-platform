@@ -272,3 +272,18 @@ Constraint: composite primary key `(event_id, topic)`. A repeated delivery with 
 | `EXPIRED` | Set | Released; seat can be booked again |
 
 A Redis hold is temporary and expires after five minutes. It is not persisted in PostgreSQL. During confirmation, the booking transaction creates the `PENDING` booking and its booking-seat rows; the database uniqueness rule remains the final protection against two bookings claiming the same seat.
+
+
+## 9. Day 13 — Booking Confirmation Persistence
+
+Flyway migration `V2__use_string_user_ids.sql` changes `bookings.user_id` and `idempotency_records.user_id` from UUID to `VARCHAR(255)`. This matches the string identity already used by the hold API (for example, `user-one`). The original V1 migration is immutable.
+
+During confirmation, booking-service:
+- Reserves the idempotency scope `(user_id, endpoint, idempotency_key)` using PostgreSQL `INSERT ... ON CONFLICT DO NOTHING`.
+- Locks the idempotency row with `SELECT ... FOR UPDATE`, verifies the SHA-256 request hash and returns the stored response for a matching replay.
+- Creates a `PENDING` booking and its active `booking_seats` rows in one transaction.
+- Flushes the booking-seat inserts so the partial unique index `uq_booking_seats_active_seat` is checked before the response is stored.
+- Stores the response status and JSON body in the same transaction. Any database conflict rolls the transaction back, including the idempotency reservation.
+- Releases Redis hold keys only after the transaction commits. PostgreSQL remains the durable source of truth if Redis cleanup fails.
+
+The amount is calculated server-side as seat count multiplied by `BOOKING_PRICE_PER_SEAT_CENTS`. The local-development default is 1000 cents per seat; this is a placeholder, not approved business pricing. Set the environment variable to the intended test value when verifying a different price.

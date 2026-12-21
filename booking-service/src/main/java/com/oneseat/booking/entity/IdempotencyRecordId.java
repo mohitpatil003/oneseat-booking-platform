@@ -1,4 +1,3 @@
-
 package com.oneseat.booking.entity;
 
 import jakarta.persistence.Column;
@@ -6,31 +5,29 @@ import jakarta.persistence.Embeddable;
 
 import java.io.Serializable;
 import java.util.Objects;
-import java.util.UUID;
 
 @Embeddable
 public class IdempotencyRecordId implements Serializable {
 
-    @Column(name = "user_id")
-    private UUID userId;
+    @Column(name = "user_id", length = 255)
+    private String userId;
 
-    @Column(name = "endpoint")
+    @Column(name = "endpoint", length = 255)
     private String endpoint;
 
-    @Column(name = "idempotency_key")
+    @Column(name = "idempotency_key", length = 255)
     private String idempotencyKey;
 
     protected IdempotencyRecordId() {
     }
 
-    public IdempotencyRecordId(UUID userId, String endpoint,
-                               String idempotencyKey) {
+    public IdempotencyRecordId(String userId, String endpoint, String idempotencyKey) {
         this.userId = userId;
         this.endpoint = endpoint;
         this.idempotencyKey = idempotencyKey;
     }
 
-    public UUID getUserId() {
+    public String getUserId() {
         return userId;
     }
 

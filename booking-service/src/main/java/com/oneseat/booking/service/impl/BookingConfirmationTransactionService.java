@@ -1,0 +1,115 @@
+package com.oneseat.booking.service.impl;
+
+import com.oneseat.booking.dto.booking.BookingResponse;
+import com.oneseat.booking.entity.*;
+import com.oneseat.booking.exception.IdempotencyConflictException;
+import com.oneseat.booking.redis.RedisSeatHoldStore;
+import com.oneseat.booking.repository.BookingRepository;
+import com.oneseat.booking.repository.BookingSeatRepository;
+import com.oneseat.booking.repository.IdempotencyRecordRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class BookingConfirmationTransactionService {
+
+    private static final String ENDPOINT = "/bookings/confirm";
+
+    private final BookingRepository bookingRepository;
+    private final BookingSeatRepository bookingSeatRepository;
+    private final IdempotencyRecordRepository idempotencyRecordRepository;
+    private final ObjectMapper objectMapper;
+    private final long pricePerSeatCents;
+
+    public BookingConfirmationTransactionService(
+            BookingRepository bookingRepository,
+            BookingSeatRepository bookingSeatRepository,
+            IdempotencyRecordRepository idempotencyRecordRepository,
+            ObjectMapper objectMapper,
+            @Value("$" + "{oneseat.booking.price-per-seat-cents:1000}") long pricePerSeatCents) {
+        if (pricePerSeatCents <= 0) {
+            throw new IllegalArgumentException("Price per seat must be greater than zero.");
+        }
+        this.bookingRepository = bookingRepository;
+        this.bookingSeatRepository = bookingSeatRepository;
+        this.idempotencyRecordRepository = idempotencyRecordRepository;
+        this.objectMapper = objectMapper;
+        this.pricePerSeatCents = pricePerSeatCents;
+    }
+
+    /**
+     * This bean owns the PostgreSQL transaction. Its caller releases Redis only
+     * after this proxied method returns, which means the transaction has committed.
+     */
+    @Transactional
+    public TransactionResult createBooking(
+            RedisSeatHoldStore.HoldDetails hold,
+            String idempotencyKey,
+            String requestHash) {
+
+        idempotencyRecordRepository.insertIfAbsent(
+                hold.userId(), ENDPOINT, idempotencyKey, requestHash);
+
+        IdempotencyRecord record = idempotencyRecordRepository
+                .findForUpdate(hold.userId(), ENDPOINT, idempotencyKey)
+                .orElseThrow(() -> new IllegalStateException("Idempotency record was not reserved."));
+
+        if (!record.getRequestHash().equals(requestHash)) {
+            throw new IdempotencyConflictException(
+                    "The Idempotency-Key was already used with a different request.");
+        }
+
+        if (record.getResponseStatus() != null && record.getResponseBody() != null) {
+            return new TransactionResult(readResponse(record), true);
+        }
+        if (record.getResponseStatus() != null || record.getResponseBody() != null) {
+            throw new IllegalStateException("The stored idempotency response is incomplete.");
+        }
+
+        long amountCents = Math.multiplyExact((long) hold.seatIds().size(), pricePerSeatCents);
+        UUID bookingId = UUID.randomUUID();
+        Booking booking = new Booking(
+                bookingId, hold.eventId(), hold.userId(), BookingStatus.PENDING, amountCents);
+
+        bookingRepository.save(booking);
+        bookingSeatRepository.saveAll(hold.seatIds().stream()
+                .map(seatId -> new BookingSeat(new BookingSeatId(bookingId, seatId), hold.eventId()))
+                .toList());
+
+        // Force the partial unique index to be checked before recording success.
+        // A conflict rolls back the booking, seat claims, and idempotency row.
+        bookingRepository.flush();
+        bookingSeatRepository.flush();
+
+        BookingResponse response = new BookingResponse(
+                bookingId,
+                hold.eventId(),
+                hold.userId(),
+                List.copyOf(hold.seatIds()),
+                amountCents,
+                BookingStatus.PENDING,
+                booking.getCreatedAt());
+
+        record.complete(201, objectMapper.valueToTree(response));
+        idempotencyRecordRepository.save(record);
+        idempotencyRecordRepository.flush();
+
+        return new TransactionResult(response, false);
+    }
+
+    private BookingResponse readResponse(IdempotencyRecord record) {
+        try {
+            return objectMapper.treeToValue(record.getResponseBody(), BookingResponse.class);
+        } catch (Exception exception) {
+            throw new IllegalStateException("The stored idempotency response cannot be read.", exception);
+        }
+    }
+
+    public record TransactionResult(BookingResponse response, boolean replayed) {
+    }
+}

@@ -206,23 +206,8 @@ paths:
                 $ref: '#/components/schemas/BookingResponse'
         '201':
           description: >
-            Booking resource created. The returned status is CONFIRMED when
-            payment succeeds or FAILED when payment definitively fails.
-            If the payment outcome is unresolved, the booking remains
-            PENDING and the API returns 202.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BookingResponse'
-        '202':
-          description: >
-            Payment outcome is unknown. Booking remains PENDING
-            and its booking-seat claims remain active. The client
-            can retrieve the latest booking status using
-            GET /bookings/{bookingId}.
+            Booking resource created with status PENDING and durable booking-seat
+            claims. Payment is not initiated by the Day 13 confirmation endpoint.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'
@@ -237,7 +222,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Hold expired, insufficient hold time, or idempotency conflict
+          description: Hold expired, required TTL is unavailable, seat claim conflict, or idempotency conflict
           content:
             application/json:
               schema:

@@ -5,6 +5,7 @@ import com.oneseat.booking.dto.error.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.http.HttpStatus;
@@ -14,10 +15,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
 import java.util.UUID;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
             ConstraintViolationException.class, InvalidHoldRequestException.class,
             MissingRequestHeaderException.class})
@@ -31,10 +34,18 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), request);
     }
 
-    @ExceptionHandler(SeatUnavailableException.class)
-    public ResponseEntity<ErrorResponse> handleSeatUnavailable(SeatUnavailableException exception,
-            HttpServletRequest request) {
-        return response(HttpStatus.CONFLICT, "SEAT_UNAVAILABLE", exception.getMessage(), request);
+    @ExceptionHandler({SeatUnavailableException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<ErrorResponse> handleSeatConflict(Exception exception, HttpServletRequest request) {
+        String message = exception instanceof SeatUnavailableException
+                ? exception.getMessage()
+                : "One or more seats have already been claimed by another booking.";
+        return response(HttpStatus.CONFLICT, "SEAT_UNAVAILABLE", message, request);
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<ErrorResponse> handleIdempotencyConflict(
+            IdempotencyConflictException exception, HttpServletRequest request) {
+        return response(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", exception.getMessage(), request);
     }
 
     @ExceptionHandler(HoldOwnershipException.class)

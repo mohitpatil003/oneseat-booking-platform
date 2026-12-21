@@ -273,7 +273,7 @@ The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](d
 | `GET` | `/events/{eventId}/seats` | Retrieve seat availability |
 | `POST` | `/events/{eventId}/holds` | Hold one to four seats |
 | `DELETE` | `/holds/{holdToken}` | Release a temporary hold |
-| `POST` | `/bookings/confirm` | Confirm a booking and initiate payment |
+| `POST` | `/bookings/confirm` | Create a PENDING booking from a valid hold; payment is not initiated in Day 13 |
 | `GET` | `/bookings/{bookingId}` | Retrieve booking status |
 
 ### payment-service — Port 8082
@@ -454,9 +454,22 @@ The key architecture decisions are recorded as ADRs:
 - [x] Manually verified owner release (HTTP 204), wrong-owner rejection (HTTP 403), repeated release (HTTP 404), expiry and stale-token protection.
 - [x] Confirmed the Booking Service GitHub Actions workflow completed successfully.
 
+### Day 13 — Booking Confirmation
+
+**Implementation committed; local verification by the project owner is pending.**
+
+- Added `POST /bookings/confirm` with hold ownership and remaining-TTL validation.
+- Added transactional creation of a `PENDING` booking, durable booking-seat claims and stored idempotency response.
+- Added PostgreSQL conflict handling; the active-seat partial unique index remains the final protection against double booking.
+- Redis hold cleanup runs only after the booking transaction commits. A cleanup failure does not undo a committed booking.
+- The development price is configurable with `BOOKING_PRICE_PER_SEAT_CENTS`; the default of 1000 cents per seat is a placeholder, not a business price.
+- Added integration coverage for successful confirmation, expiry, ownership, insufficient remaining TTL, idempotent replay, database conflicts and a ten-thread database race after Redis state is removed.
+
+**Day 13 outcome:** Implementation and tests are present. Run the local Maven verification after pulling `main` before marking the day complete.
+
 ### Next
 
-- [ ] Day 13: Continue Booking Service implementation according to the project plan.
+- [ ] Day 14: Complete local Day 13 verification, then continue with the next planned Booking Service workflow.
 
 ---
 
@@ -596,5 +609,6 @@ Run using Maven Wrapper on Windows:
 | REDIS_HOST | localhost |
 | REDIS_PORT | 6379 |
 | KAFKA_BOOTSTRAP_SERVERS | localhost:9092 |
+| BOOKING_PRICE_PER_SEAT_CENTS | 1000 (development placeholder) |
 
 These defaults are intended for local development only. Production credentials must be provided securely through environment-specific configuration.

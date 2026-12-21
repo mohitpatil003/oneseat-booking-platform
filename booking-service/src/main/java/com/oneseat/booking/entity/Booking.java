@@ -1,4 +1,3 @@
-
 package com.oneseat.booking.entity;
 
 import jakarta.persistence.*;
@@ -16,8 +15,8 @@ public class Booking {
     @Column(name = "event_id", nullable = false)
     private UUID eventId;
 
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
+    @Column(name = "user_id", nullable = false, length = 255)
+    private String userId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -35,7 +34,7 @@ public class Booking {
     protected Booking() {
     }
 
-    public Booking(UUID id, UUID eventId, UUID userId,
+    public Booking(UUID id, UUID eventId, String userId,
                    BookingStatus status, Long amountCents) {
         this.id = id;
         this.eventId = eventId;
@@ -54,7 +53,7 @@ public class Booking {
         return eventId;
     }
 
-    public UUID getUserId() {
+    public String getUserId() {
         return userId;
     }
 

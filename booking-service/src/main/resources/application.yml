@@ -49,6 +49,9 @@ management:
 oneseat:
   holds:
     ttl: ${HOLD_TTL:5m}
+  booking:
+    # Development placeholder: 1000 cents per seat. Override per environment.
+    price-per-seat-cents: ${BOOKING_PRICE_PER_SEAT_CENTS:1000}
 
 info:
   app:

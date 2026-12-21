@@ -19,7 +19,7 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 | `GET`    | `/events/{eventId}/seats` | Return seat availability as `AVAILABLE`, `HELD` or `SOLD`.                                         |
 | `POST`   | `/events/{eventId}/holds` | Hold one to four seats for five minutes; the operation is all-or-nothing and returns a hold token. |
 | `DELETE` | `/holds/{holdToken}`      | Release a hold immediately after verifying its owner.                                              |
-| `POST`   | `/bookings/confirm`       | Confirm a valid hold, create a booking and initiate payment. Requires `Idempotency-Key`.           |
+| `POST`   | `/bookings/confirm`       | Create a PENDING booking and durable seat claims from a valid hold. Requires `Idempotency-Key`; payment is not called in Day 13. |
 | `GET`    | `/bookings/{bookingId}`   | Retrieve the booking status.                                                                       |
 
 ## payment-service - Port 8082
@@ -37,6 +37,6 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 
 ## Notes
 
-- Booking-service is the public booking API. Its call to payment-service is an internal REST call.
+- Booking-service is the public booking API. Payment-service integration is planned; Day 13 confirmation creates a PENDING booking and does not call payment-service.
 - Notification-service consumes `booking.confirmed` from Kafka; it does not expose a notification-creation endpoint.
 - Request/response fields, HTTP error codes and OpenAPI files are defined on Day 6.
