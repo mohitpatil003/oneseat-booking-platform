@@ -10,7 +10,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > **Project status:** Architecture and design completed through Day 7.  
 > Day 8 completed: Booking Service project foundation established.  
 > Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
-> Day 10 implementation committed: event creation and listing APIs, request validation and MVC exception-response tests. Local Maven and runtime Swagger verification are pending.
+> Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
 
 ---
 
@@ -407,7 +407,7 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 10 — Event APIs, Validation and Service Layer
 
-**Status: Implementation complete; final local verification pending.**
+**Status: Completed and locally verified (December 21, 2026).**
 
 - [x] Introduced `EventService` and `SeatAvailabilityService` interfaces with separate implementations.
 - [x] Implemented `POST /events` to create events and generate seats.
@@ -419,23 +419,16 @@ The key architecture decisions are recorded as ADRs:
 - [x] Added request-scoped MDC correlation logging and cleanup.
 - [x] Configured the application log pattern to include the correlation ID.
 - [x] Added direct filter tests for generated/supplied IDs, invalid/duplicate IDs, Swagger/OpenAPI exclusions and MDC cleanup.
+- [x] Verified correlation ID generation when missing, preservation of a valid UUID and rejection of a malformed UUID.
+- [x] Ran the dedicated correlation filter tests and the complete Maven `clean verify` lifecycle locally.
+- [x] Verified Swagger UI and `/v3/api-docs` load without manually supplying a correlation ID.
+- [x] Verified event creation, event listing, seat retrieval, invalid-input handling and not-found handling locally.
 
-**Manual correlation-ID checks confirmed from the PowerShell output shared on December 21, 2026:**
-- [x] Missing ID on `GET /events` returned HTTP 200 with a generated response ID.
-- [x] A valid supplied UUID was preserved.
-- [x] A malformed UUID returned HTTP 400.
-
-**Remaining local verification before Day 10 can be closed:**
-- [ ] Run `.\mvnw.cmd -Dtest=CorrelationIdFilterTest test` from `booking-service`.
-- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`.
-- [ ] Verify Swagger UI and `/v3/api-docs` load without a manually supplied correlation ID.
-- [ ] Execute a runtime event API smoke test covering successful creation (201), listing, generated seat retrieval, invalid input (400) and unknown event (404).
-
-**Day 10 outcome:** Implementation and automated test code are committed. Three live correlation-ID checks have been confirmed. Full local Maven and runtime verification remain pending.
+**Day 10 outcome:** Completed and locally verified. Event API implementation, service-layer separation, validation and error handling, OpenAPI updates, correlation-ID handling, request-scoped MDC logging, automated tests and documentation are committed.
 
 ### Next
 
-- [ ] Day 11: Continue Booking Service implementation after Day 10 verification.
+- [ ] Day 11: Continue Booking Service implementation according to the project plan.
 
 ---
 
