@@ -146,6 +146,12 @@
 - Added MVC tests for successful event creation and listing, empty listing, request validation, malformed JSON, seat availability, not-found error formatting and invalid correlation IDs.
 - Added service tests for event listing and the empty-result case.
 
+- Updated `CorrelationIdFilter` so Swagger UI resources and `/v3/api-docs` are accessible without an `X-Correlation-Id` header.
+- Updated business API handling to generate a UUID when the header is missing, preserve a valid supplied UUID, and reject invalid or duplicate header values with HTTP 400.
+- Added tests for generated correlation IDs, duplicate headers, Swagger/OpenAPI filter bypass and normal business endpoint filtering.
+- Retained the Springdoc OpenAPI dependency; removing it would remove Swagger UI and API documentation.
+- Payment and Notification Services are not yet present as service implementations in the repository; apply the same correlation ID policy when those services are created.
+
 **Verification status:**
 - [ ] Run Booking Service Maven `clean verify` locally after pulling the commit.
 - [ ] Verify Swagger UI and generated OpenAPI document at runtime.
