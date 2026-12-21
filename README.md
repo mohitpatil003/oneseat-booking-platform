@@ -463,7 +463,8 @@ The key architecture decisions are recorded as ADRs:
 - Added PostgreSQL conflict handling; the active-seat partial unique index remains the final protection against double booking.
 - Redis hold cleanup runs only after the booking transaction commits. A cleanup failure does not undo a committed booking.
 - The development price is configurable with `BOOKING_PRICE_PER_SEAT_CENTS`; the default of 1000 cents per seat is a placeholder, not a business price.
-- Added integration coverage for successful confirmation, expiry, ownership, insufficient remaining TTL, idempotent replay, database conflicts and a ten-thread database race after Redis state is removed.
+- Added integration coverage for successful confirmation and post-commit Redis cleanup, expired and wrong-token holds, wrong-owner holds, insufficient remaining TTL, idempotent replay and request-hash conflict, a pre-existing `CONFIRMED` booking with an active seat claim, and a ten-thread database race after Redis state is removed.
+- Added MVC coverage for mapping database constraint violations to HTTP 409 `SEAT_UNAVAILABLE`.
 
 **Day 13 outcome:** Implementation and tests are present. Run the local Maven verification after pulling `main` before marking the day complete.
 
