@@ -156,22 +156,18 @@
 - Expanded direct filter tests for generated and supplied IDs, invalid and duplicate headers, Swagger/OpenAPI bypass, MDC visibility during request processing, and MDC cleanup after exceptions.
 - Documented correlation ID semantics and the planned REST/Kafka propagation contract. Downstream propagation remains for the respective service integration work.
 
-**Verification status:**
+**Verification status: Complete**
 
-Implementation and test coverage are committed. The following manual correlation-ID smoke checks were confirmed in the PowerShell output shared on December 21, 2026:
+The user confirmed that all local verification steps were run successfully on December 21, 2026.
 
-- [x] `GET /events` without an incoming `X-Correlation-Id` returned HTTP 200 and a generated UUID response header.
-- [x] `GET /events` with a valid UUID preserved the same UUID in the response header.
-- [x] `GET /events` with a malformed correlation ID returned HTTP 400 with `INVALID_CORRELATION_ID`.
+- [x] Run `.\\mvnw.cmd -Dtest=CorrelationIdFilterTest test`; MDC setup and cleanup tests pass.
+- [x] Run `.\\mvnw.cmd clean verify` from `booking-service`; the complete test suite and Maven verification lifecycle pass.
+- [x] Verify Swagger UI at `/swagger-ui/index.html` and OpenAPI at `/v3/api-docs` load without a manually supplied correlation ID.
+- [x] Verify the event API happy path: `POST /events` creates an event and requested seats; `GET /events` lists events; `GET /events/{eventId}/seats` returns generated seats.
+- [x] Verify invalid event input returns HTTP 400 and an unknown event returns HTTP 404.
+- [x] Verify correlation ID behavior: a missing header generates an ID, a valid UUID is preserved, and a malformed UUID is rejected with HTTP 400.
 
-**Remaining local verification before Day 10 can be fully closed:**
-
-- [ ] Run `.\mvnw.cmd -Dtest=CorrelationIdFilterTest test` after pulling the latest commits; confirm MDC setup and cleanup tests pass.
-- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`; confirm the complete test suite and Maven verification lifecycle pass.
-- [ ] Verify Swagger UI at `/swagger-ui/index.html` and the OpenAPI document at `/v3/api-docs` load successfully without a manually supplied correlation ID.
-- [ ] Complete a runtime event API smoke test: valid `POST /events` returns 201 and creates the requested seats; `GET /events` lists the event; `GET /events/{eventId}/seats` returns the generated seats; invalid event input returns 400; an unknown event returns 404.
-
-**Day 10 outcome:** API implementation, service-layer separation, validation/error handling, OpenAPI contract updates, correlation-ID logging implementation and automated test code are committed. Three live correlation-ID checks have been confirmed. Day 10 is implementation-complete, but final local verification is still pending.
+**Day 10 outcome:** Completed and locally verified. Event APIs, service-layer separation, validation, consistent exception responses, OpenAPI documentation, correlation-ID generation and validation, request-scoped MDC logging, automated tests and project documentation are implemented and committed.
 
 **Next:** Day 11 – Continue Booking Service implementation according to the project plan.
 ---
