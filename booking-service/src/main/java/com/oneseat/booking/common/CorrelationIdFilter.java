@@ -11,14 +11,18 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
+import java.util.Enumeration;
 import java.util.UUID;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {
+
     public static final String CORRELATION_ID_ATTRIBUTE = "oneseat.correlationId";
     private static final String HEADER_NAME = "X-Correlation-Id";
+
     private final ObjectMapper objectMapper;
 
     public CorrelationIdFilter(ObjectMapper objectMapper) {
@@ -26,26 +30,70 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
-        String supplied = request.getHeader(HEADER_NAME);
-        UUID correlationId;
-        try {
-            correlationId = UUID.fromString(supplied);
-            if (!correlationId.toString().equalsIgnoreCase(supplied)) {
-                throw new IllegalArgumentException("Correlation ID must be a UUID.");
-            }
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            String generated = UUID.randomUUID().toString();
-            response.setHeader(HEADER_NAME, generated);
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            objectMapper.writeValue(response.getOutputStream(), new ErrorResponse(
-                    "INVALID_CORRELATION_ID", "A valid UUID X-Correlation-Id header is required.", generated));
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+
+        return path.startsWith("/swagger-ui/")
+                || path.equals("/swagger-ui.html")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/webjars/");
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
+
+        Enumeration<String> correlationHeaders = request.getHeaders(HEADER_NAME);
+        String supplied = correlationHeaders.hasMoreElements()
+                ? correlationHeaders.nextElement()
+                : null;
+
+        if (correlationHeaders.hasMoreElements()) {
+            writeInvalidCorrelationIdResponse(response);
             return;
         }
-        request.setAttribute(CORRELATION_ID_ATTRIBUTE, correlationId.toString());
-        response.setHeader(HEADER_NAME, correlationId.toString());
+
+        UUID correlationId;
+
+        if (supplied == null || supplied.isBlank()) {
+            correlationId = UUID.randomUUID();
+        } else {
+            try {
+                correlationId = UUID.fromString(supplied);
+
+                if (!correlationId.toString().equalsIgnoreCase(supplied)) {
+                    throw new IllegalArgumentException("Correlation ID must be a canonical UUID.");
+                }
+            } catch (IllegalArgumentException exception) {
+                writeInvalidCorrelationIdResponse(response);
+                return;
+            }
+        }
+
+        String correlationIdValue = correlationId.toString();
+        request.setAttribute(CORRELATION_ID_ATTRIBUTE, correlationIdValue);
+        response.setHeader(HEADER_NAME, correlationIdValue);
+
         filterChain.doFilter(request, response);
+    }
+
+    private void writeInvalidCorrelationIdResponse(HttpServletResponse response) throws IOException {
+        String generated = UUID.randomUUID().toString();
+
+        response.setHeader(HEADER_NAME, generated);
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+
+        objectMapper.writeValue(
+                response.getOutputStream(),
+                new ErrorResponse(
+                        "INVALID_CORRELATION_ID",
+                        "X-Correlation-Id must contain a single valid UUID.",
+                        generated
+                )
+        );
     }
 }
