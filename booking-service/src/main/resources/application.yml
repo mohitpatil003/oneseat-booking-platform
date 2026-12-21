@@ -46,6 +46,10 @@ management:
         enabled: true
       show-details: never
 
+oneseat:
+  holds:
+    ttl: ${HOLD_TTL:5m}
+
 info:
   app:
     name: OneSeat Booking Service

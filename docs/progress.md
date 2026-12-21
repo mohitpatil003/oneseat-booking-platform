@@ -169,7 +169,34 @@ The user confirmed that all local verification steps were run successfully on De
 
 **Day 10 outcome:** Completed and locally verified. Event APIs, service-layer separation, validation, consistent exception responses, OpenAPI documentation, correlation-ID generation and validation, request-scoped MDC logging, automated tests and project documentation are implemented and committed.
 
-**Next:** Day 11 – Continue Booking Service implementation according to the project plan.
+**Next:** Day 11 – Redis seat holds and hold API.
+
+---
+
+## Day 11 – Redis Seat Holds and Hold API
+
+**Implementation committed; local verification pending.**
+
+**Implemented:**
+- Added `CreateHoldRequest` and `HoldResponse` DTO records. Requests are limited to one through four unique seat IDs.
+- Added `POST /events/{eventId}/holds` using the existing Booking Service OpenAPI contract and required `userId` header.
+- Added `SeatHoldService` and `SeatHoldServiceImpl`; the service validates the event and seat ownership, rejects existing active PostgreSQL booking-seat claims, and coordinates Redis hold creation.
+- Added `RedisSeatHoldStore` using a Redis Lua script with `SET NX PX`. The script checks all seat keys and the token metadata key before writing, making multi-seat reservation atomic.
+- Stored the hold token as the value of each seat key and stored JSON metadata under the token key. All keys use the event hash tag specified in ADR-001 and share the same TTL.
+- Added configurable `HOLD_TTL`, defaulting to five minutes.
+- Added HTTP 409 `SEAT_UNAVAILABLE` handling for a seat already held or durably claimed. Missing `userId` and invalid hold requests return HTTP 400.
+- Added Redis-only Testcontainers coverage for first-holder-wins, TTL expiration, reacquisition after expiry and all-or-nothing multi-seat holds.
+- Added service tests for success, Redis conflict, missing events and active database seat claims.
+- Added MVC tests for HTTP 201, HTTP 409, validation failures and the required `userId` header.
+
+**Verification status: Pending local execution by the project owner**
+- [ ] Run `RedisSeatHoldStoreIntegrationTest`, `SeatHoldServiceTest` and `SeatHoldControllerWebMvcTest`.
+- [ ] Run the complete Booking Service test suite.
+- [ ] Run Maven `clean verify` and resolve any failures.
+
+**Day 11 outcome:** Implementation and automated test coverage are committed. Do not mark Day 11 complete until local verification passes.
+
+**Next:** Run the targeted Day 11 tests, the complete Booking Service test suite and Maven `clean verify`. Record the actual results before marking Day 11 complete.
 ---
 
 # Week 1 Retrospective

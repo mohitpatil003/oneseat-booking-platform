@@ -11,6 +11,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 8 completed: Booking Service project foundation established.  
 > Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
 > Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
+> Day 11 implementation committed: Redis seat holds, hold API and HTTP 409 handling; local verification pending.
 
 ---
 
@@ -426,9 +427,19 @@ The key architecture decisions are recorded as ADRs:
 
 **Day 10 outcome:** Completed and locally verified. Event API implementation, service-layer separation, validation and error handling, OpenAPI updates, correlation-ID handling, request-scoped MDC logging, automated tests and documentation are committed.
 
-### Next
+### Day 11 — Redis Seat Holds and Hold API
 
-- [ ] Day 11: Continue Booking Service implementation according to the project plan.
+**Implementation committed; local verification pending.**
+
+- [x] Added Redis atomic seat-hold storage with a configurable five-minute TTL.
+- [x] Added the existing documented hold endpoint with request validation and HTTP 409 conflict handling.
+- [x] Added Redis integration, service and MVC tests.
+- [ ] Run targeted Day 11 tests locally.
+- [ ] Run the complete Booking Service `clean verify` lifecycle locally.
+
+**Day 11 outcome:** Implementation committed; local verification pending.
+
+**Next:** Run the targeted Day 11 tests, the complete Booking Service test suite and Maven `clean verify`.
 
 ---
 
