@@ -5,6 +5,7 @@ import com.oneseat.booking.dto.event.SeatAvailabilityResponse;
 import com.oneseat.booking.exception.ResourceNotFoundException;
 import com.oneseat.booking.service.EventService;
 import com.oneseat.booking.service.SeatAvailabilityService;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -167,6 +168,28 @@ class EventControllerWebMvcTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
                 .andExpect(jsonPath("$.message").value("Event not found."))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
+    @Test
+    void shouldReturnDependencyUnavailableErrorWhenDatabaseIsUnavailable() throws Exception {
+        when(eventService.getEvents())
+                .thenThrow(new DataAccessResourceFailureException("Database unavailable"));
+
+        mockMvc.perform(get("/events").header("X-Correlation-Id", CORRELATION_ID))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"))
+                .andExpect(jsonPath("$.message").value("A required data service is temporarily unavailable."))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
+    @Test
+    void shouldReturnInternalErrorForUnexpectedException() throws Exception {
+        when(eventService.getEvents()).thenThrow(new IllegalStateException("Unexpected failure"));
+
+        mockMvc.perform(get("/events").header("X-Correlation-Id", CORRELATION_ID))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
     }
 
