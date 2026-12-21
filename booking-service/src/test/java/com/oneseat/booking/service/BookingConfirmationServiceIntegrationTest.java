@@ -92,14 +92,19 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
     }
 
     @Test
-    void shouldReturnNotFoundForUnknownHoldToken() throws Exception {
+    void shouldRejectWrongTokenForExistingHoldWithoutConsumingOriginalHold() throws Exception {
         TestEvent event = createEvent(1);
-        String unknownToken = event.eventId() + "." + UUID.randomUUID();
+        String validToken = createHold(event, "user-one", Duration.ofMinutes(5));
+        String wrongToken = event.eventId() + "." + UUID.randomUUID();
 
+        assertThat(wrongToken).isNotEqualTo(validToken);
         assertThatThrownBy(() -> bookingConfirmationService.confirm(
-                "user-one", "wrong-token-" + UUID.randomUUID(), new ConfirmBookingRequest(unknownToken)))
+                "user-one", "wrong-token-" + UUID.randomUUID(), new ConfirmBookingRequest(wrongToken)))
                 .isInstanceOf(ResourceNotFoundException.class);
+
         assertThat(bookingRepository.findByEventIdAndStatus(event.eventId(), BookingStatus.PENDING)).isEmpty();
+        assertThat(redisSeatHoldStore.validateHold(validToken, "user-one").seatIds())
+                .containsExactly(event.seatIds().getFirst());
     }
 
     @Test
