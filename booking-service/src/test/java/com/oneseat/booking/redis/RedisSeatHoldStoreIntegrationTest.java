@@ -9,6 +9,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.util.List;
@@ -34,7 +35,7 @@ class RedisSeatHoldStoreIntegrationTest {
         connectionFactory.afterPropertiesSet();
         redisTemplate = new StringRedisTemplate(connectionFactory);
         redisTemplate.afterPropertiesSet();
-        seatHoldStore = new RedisSeatHoldStore(redisTemplate);
+        seatHoldStore = new RedisSeatHoldStore(redisTemplate, new ObjectMapper());
     }
 
     @AfterAll
@@ -125,4 +126,89 @@ class RedisSeatHoldStoreIntegrationTest {
     private String tokenKey(UUID eventId, String holdToken) {
         return "oneseat:hold:{" + eventId + "}:token:" + holdToken;
     }
+
+    @Test
+    void ownerCanReleaseAllSeatsInAMultiSeatHold() {
+        UUID eventId = UUID.randomUUID();
+        List<UUID> seatIds = List.of(UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID());
+        String holdToken = routableToken(eventId);
+
+        assertThat(seatHoldStore.tryHoldSeats(eventId, seatIds, holdToken,
+                metadata(holdToken, eventId, "user-one", seatIds), Duration.ofMinutes(5))).isTrue();
+
+        assertThat(seatHoldStore.releaseHold(holdToken, "user-one"))
+                .isEqualTo(RedisSeatHoldStore.ReleaseResult.RELEASED);
+        seatIds.forEach(seatId ->
+                assertThat(redisTemplate.opsForValue().get(seatKey(eventId, seatId))).isNull());
+        assertThat(redisTemplate.opsForValue().get(tokenKey(eventId, holdToken))).isNull();
+        assertThat(seatHoldStore.releaseHold(holdToken, "user-one"))
+                .isEqualTo(RedisSeatHoldStore.ReleaseResult.NOT_FOUND);
+    }
+
+    @Test
+    void releaseByAnotherUserDoesNotDeleteTheHold() {
+        UUID eventId = UUID.randomUUID();
+        UUID seatId = UUID.randomUUID();
+        String holdToken = routableToken(eventId);
+
+        assertThat(seatHoldStore.tryHoldSeats(eventId, List.of(seatId), holdToken,
+                metadata(holdToken, eventId, "user-one", List.of(seatId)), Duration.ofMinutes(5))).isTrue();
+
+        assertThat(seatHoldStore.releaseHold(holdToken, "user-two"))
+                .isEqualTo(RedisSeatHoldStore.ReleaseResult.NOT_OWNER);
+        assertThat(redisTemplate.opsForValue().get(seatKey(eventId, seatId))).isEqualTo(holdToken);
+        assertThat(redisTemplate.opsForValue().get(tokenKey(eventId, holdToken))).isNotNull();
+    }
+
+    @Test
+    void staleReleaseCannotDeleteASeatNowOwnedByANewerHold() {
+        UUID eventId = UUID.randomUUID();
+        UUID seatId = UUID.randomUUID();
+        String oldToken = routableToken(eventId);
+        String newerToken = routableToken(eventId);
+
+        assertThat(seatHoldStore.tryHoldSeats(eventId, List.of(seatId), oldToken,
+                metadata(oldToken, eventId, "user-one", List.of(seatId)), Duration.ofMinutes(5))).isTrue();
+
+        // Simulate a newer owner taking the seat while stale metadata still exists.
+        redisTemplate.opsForValue().set(seatKey(eventId, seatId), newerToken);
+
+        assertThat(seatHoldStore.releaseHold(oldToken, "user-one"))
+                .isEqualTo(RedisSeatHoldStore.ReleaseResult.RELEASED);
+        assertThat(redisTemplate.opsForValue().get(seatKey(eventId, seatId))).isEqualTo(newerToken);
+        assertThat(redisTemplate.opsForValue().get(tokenKey(eventId, oldToken))).isNull();
+    }
+
+    @Test
+    void expiredOrMalformedHoldTokensAreReportedAsNotFound() throws InterruptedException {
+        UUID eventId = UUID.randomUUID();
+        UUID seatId = UUID.randomUUID();
+        String holdToken = routableToken(eventId);
+        Duration shortTtl = Duration.ofMillis(250);
+
+        assertThat(seatHoldStore.tryHoldSeats(eventId, List.of(seatId), holdToken,
+                metadata(holdToken, eventId, "user-one", List.of(seatId)), shortTtl)).isTrue();
+
+        String metadataKey = tokenKey(eventId, holdToken);
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (Boolean.TRUE.equals(redisTemplate.hasKey(metadataKey)) && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+
+        String newerToken = routableToken(eventId);
+        assertThat(seatHoldStore.tryHoldSeats(eventId, List.of(seatId), newerToken,
+                metadata(newerToken, eventId, "user-two", List.of(seatId)), Duration.ofMinutes(5))).isTrue();
+
+        assertThat(seatHoldStore.releaseHold(holdToken, "user-one"))
+                .isEqualTo(RedisSeatHoldStore.ReleaseResult.NOT_FOUND);
+        assertThat(redisTemplate.opsForValue().get(seatKey(eventId, seatId))).isEqualTo(newerToken);
+        assertThat(seatHoldStore.releaseHold("not-a-valid-token", "user-one"))
+                .isEqualTo(RedisSeatHoldStore.ReleaseResult.NOT_FOUND);
+    }
+
+    private String routableToken(UUID eventId) {
+        return eventId + "." + UUID.randomUUID();
+    }
+
 }

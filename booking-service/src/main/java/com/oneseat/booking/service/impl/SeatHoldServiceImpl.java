@@ -4,6 +4,7 @@ import com.oneseat.booking.dto.hold.CreateHoldRequest;
 import com.oneseat.booking.dto.hold.HoldResponse;
 import com.oneseat.booking.entity.BookingSeat;
 import com.oneseat.booking.entity.Seat;
+import com.oneseat.booking.exception.HoldOwnershipException;
 import com.oneseat.booking.exception.InvalidHoldRequestException;
 import com.oneseat.booking.exception.ResourceNotFoundException;
 import com.oneseat.booking.exception.SeatUnavailableException;
@@ -93,7 +94,9 @@ public class SeatHoldServiceImpl implements SeatHoldService {
             throw new SeatUnavailableException("One or more requested seats are already reserved by a booking.");
         }
 
-        String holdToken = UUID.randomUUID().toString();
+        // The client treats this as opaque. The event prefix identifies the
+        // Redis Cluster hash slot when the release endpoint receives only the token.
+        String holdToken = eventId + "." + UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(holdTtl);
         String metadataJson = objectMapper.writeValueAsString(Map.of(
                 "holdToken", holdToken,
@@ -110,4 +113,21 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
         return new HoldResponse(holdToken, eventId, requestedSeatIds, expiresAt);
     }
+
+    @Override
+    public void releaseHold(String holdToken, String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new InvalidHoldRequestException("userId must not be blank.");
+        }
+
+        RedisSeatHoldStore.ReleaseResult result = redisSeatHoldStore.releaseHold(holdToken, userId);
+        switch (result) {
+            case RELEASED -> {
+                // The controller returns HTTP 204 after this method completes.
+            }
+            case NOT_FOUND -> throw new ResourceNotFoundException("Hold not found or has expired.");
+            case NOT_OWNER -> throw new HoldOwnershipException("Only the owner of a hold can release it.");
+        }
+    }
+
 }

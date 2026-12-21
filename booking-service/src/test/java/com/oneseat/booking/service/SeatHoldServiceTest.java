@@ -3,6 +3,7 @@ package com.oneseat.booking.service;
 import com.oneseat.booking.dto.hold.CreateHoldRequest;
 import com.oneseat.booking.dto.hold.HoldResponse;
 import com.oneseat.booking.entity.Seat;
+import com.oneseat.booking.exception.HoldOwnershipException;
 import com.oneseat.booking.exception.ResourceNotFoundException;
 import com.oneseat.booking.exception.SeatUnavailableException;
 import com.oneseat.booking.redis.RedisSeatHoldStore;
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -63,7 +65,7 @@ class SeatHoldServiceTest {
 
         assertEquals(eventId, response.eventId());
         assertEquals(seatIds, response.seatIds());
-        org.assertj.core.api.Assertions.assertThat(response.holdToken()).isNotBlank();
+        org.assertj.core.api.Assertions.assertThat(response.holdToken()).startsWith(eventId + ".");
         org.assertj.core.api.Assertions.assertThat(response.expiresAt()).isNotNull();
         verify(redisSeatHoldStore).tryHoldSeats(eq(eventId), eq(seatIds), anyString(), anyString(), eq(HOLD_TTL));
     }
@@ -111,4 +113,41 @@ class SeatHoldServiceTest {
                 () -> seatHoldService.createHold(eventId, "user-one", new CreateHoldRequest(seatIds)));
         verify(redisSeatHoldStore, never()).tryHoldSeats(eq(eventId), eq(seatIds), anyString(), anyString(), eq(HOLD_TTL));
     }
+
+    @Test
+    void shouldReleaseHoldWhenRedisConfirmsTheOwner() {
+        when(redisSeatHoldStore.releaseHold("hold-token", "user-one"))
+                .thenReturn(RedisSeatHoldStore.ReleaseResult.RELEASED);
+
+        seatHoldService.releaseHold("hold-token", "user-one");
+
+        verify(redisSeatHoldStore).releaseHold("hold-token", "user-one");
+    }
+
+    @Test
+    void shouldRejectReleaseWhenCallerDoesNotOwnTheHold() {
+        when(redisSeatHoldStore.releaseHold("hold-token", "user-two"))
+                .thenReturn(RedisSeatHoldStore.ReleaseResult.NOT_OWNER);
+
+        assertThrows(HoldOwnershipException.class,
+                () -> seatHoldService.releaseHold("hold-token", "user-two"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenHoldDoesNotExistOrHasExpired() {
+        when(redisSeatHoldStore.releaseHold("hold-token", "user-one"))
+                .thenReturn(RedisSeatHoldStore.ReleaseResult.NOT_FOUND);
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> seatHoldService.releaseHold("hold-token", "user-one"));
+    }
+
+    @Test
+    void shouldRejectBlankUserIdBeforeCallingRedis() {
+        assertThrows(com.oneseat.booking.exception.InvalidHoldRequestException.class,
+                () -> seatHoldService.releaseHold("hold-token", " "));
+
+        verifyNoMoreInteractions(redisSeatHoldStore);
+    }
+
 }

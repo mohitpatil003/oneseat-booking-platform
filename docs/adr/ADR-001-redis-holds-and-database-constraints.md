@@ -31,9 +31,11 @@ Redis provides fast temporary reservation with TTL, but it must not be the sourc
 
 The braces around `<eventId>` are Redis Cluster hash-tag syntax. Keys for one event share a hash slot so a Lua script can reserve or release a multi-seat hold atomically.
 
+The API treats `holdToken` as an opaque value. Its internal format is `<eventId>.<randomUUID>`; the event prefix lets the release operation derive the Redis hash tag without scanning Redis or maintaining a cross-slot lookup key.
+
 Hold creation must atomically verify that the token key and every requested seat key are absent, then create all seat keys and token metadata with the same 300-second TTL. If any key is already present, create none.
 
-Release must compare each seat key's value with the supplied `holdToken` before deleting it. Never delete a key owned by a newer hold. Delete token metadata only when it still belongs to the same hold.
+Release first reads the token metadata to identify the seat keys, then passes the metadata key and every seat key to one Lua script. The script rechecks that the metadata is unchanged, verifies the stored token and `userId`, and deletes a seat key only when its current value still equals the supplied `holdToken`. Token metadata is deleted only when it still matches the same metadata snapshot. If a seat has been acquired by a newer hold, its value does not match and it is left untouched.
 
 Seat availability reads the seat key. A non-expired key means HELD. Redis expiry removes temporary holds automatically.
 

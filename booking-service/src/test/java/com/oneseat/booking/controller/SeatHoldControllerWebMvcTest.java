@@ -1,6 +1,8 @@
 package com.oneseat.booking.controller;
 
 import com.oneseat.booking.dto.hold.HoldResponse;
+import com.oneseat.booking.exception.HoldOwnershipException;
+import com.oneseat.booking.exception.ResourceNotFoundException;
 import com.oneseat.booking.exception.SeatUnavailableException;
 import com.oneseat.booking.service.SeatHoldService;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,9 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -125,4 +129,47 @@ class SeatHoldControllerWebMvcTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
+
+    @Test
+    void shouldReleaseHoldAndReturn204() throws Exception {
+        mockMvc.perform(delete("/holds/{holdToken}", "hold-token-123")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("X-Correlation-Id", CORRELATION_ID));
+    }
+
+    @Test
+    void shouldReturn403WhenCallerDoesNotOwnTheHold() throws Exception {
+        doThrow(new HoldOwnershipException("Only the owner can release this hold."))
+                .when(seatHoldService).releaseHold("hold-token-123", "user-two");
+
+        mockMvc.perform(delete("/holds/{holdToken}", "hold-token-123")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-two"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("HOLD_NOT_OWNED"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
+    @Test
+    void shouldReturn404WhenHoldDoesNotExistOrHasExpired() throws Exception {
+        doThrow(new ResourceNotFoundException("Hold not found or has expired."))
+                .when(seatHoldService).releaseHold("missing-token", "user-one");
+
+        mockMvc.perform(delete("/holds/{holdToken}", "missing-token")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+    }
+
+    @Test
+    void shouldRejectReleaseWhenUserIdHeaderIsMissing() throws Exception {
+        mockMvc.perform(delete("/holds/{holdToken}", "hold-token-123")
+                        .header("X-Correlation-Id", CORRELATION_ID))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
 }

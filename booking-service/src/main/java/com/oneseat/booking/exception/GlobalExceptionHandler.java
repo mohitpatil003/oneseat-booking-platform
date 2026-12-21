@@ -37,6 +37,12 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.CONFLICT, "SEAT_UNAVAILABLE", exception.getMessage(), request);
     }
 
+    @ExceptionHandler(HoldOwnershipException.class)
+    public ResponseEntity<ErrorResponse> handleHoldOwnership(HoldOwnershipException exception,
+            HttpServletRequest request) {
+        return response(HttpStatus.FORBIDDEN, "HOLD_NOT_OWNED", exception.getMessage(), request);
+    }
+
     @ExceptionHandler({DataAccessException.class, RedisConnectionFailureException.class,
             RedisSystemException.class})
     public ResponseEntity<ErrorResponse> handleDependencyUnavailable(Exception exception,

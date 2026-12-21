@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface SeatHoldService {
 
     HoldResponse createHold(UUID eventId, String userId, CreateHoldRequest request);
+
+    void releaseHold(String holdToken, String userId);
 }

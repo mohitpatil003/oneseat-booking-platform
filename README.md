@@ -11,7 +11,8 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 8 completed: Booking Service project foundation established.  
 > Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
 > Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
-> Day 11 implementation committed: Redis seat holds, hold API and HTTP 409 handling; local verification pending.
+> Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
+> Day 12 implementation added: owner-checked Redis hold release, release API, automated tests and Booking Service CI; local verification and the first CI run are pending.
 
 ---
 
@@ -440,9 +441,20 @@ The key architecture decisions are recorded as ADRs:
 
 **Day 11 outcome:** Completed and locally verified. See [`docs/progress.md`](docs/progress.md) for implementation and verification details.
 
+### Day 12 — Release and CI
+
+**Status: Implementation added; local verification and the first GitHub Actions run are pending.**
+
+- [x] Added owner-checked Redis Lua compare-and-delete release.
+- [x] Added `DELETE /holds/{holdToken}` with documented HTTP responses.
+- [x] Added Redis, service and MVC tests for release, ownership and stale-token safety.
+- [x] Added the Booking Service GitHub Actions workflow.
+- [ ] Run the targeted release tests and complete Maven `clean verify` locally.
+- [ ] Confirm the GitHub Actions workflow finishes successfully.
+
 ### Next
 
-- [ ] Day 12: Continue Booking Service implementation according to the project plan.
+- [ ] Complete Day 12 local verification and confirm the Booking Service CI run is green.
 
 ---
 
