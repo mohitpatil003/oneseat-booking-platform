@@ -407,20 +407,31 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 10 — Event APIs, Validation and Service Layer
 
+<badge>Implementation complete; final local verification pending</badge>
+
 - [x] Introduced `EventService` and `SeatAvailabilityService` interfaces with separate implementations.
 - [x] Implemented `POST /events` to create events and generate seats.
 - [x] Implemented `GET /events` to list events; an empty collection returns an empty array.
 - [x] Preserved `GET /events/{eventId}/seats` for seat availability.
 - [x] Added MVC tests for event creation/listing, empty listing, invalid input, malformed JSON and seat availability.
-- [x] Added MVC coverage for consistent 400, 404, 500 and 503 error JSON responses and invalid correlation IDs.
+- [x] Added MVC coverage for consistent 400, 404, 500 and 503 error JSON responses and correlation-ID validation.
 - [x] Updated the endpoint inventory and Booking Service OpenAPI specification.
+- [x] Added request-scoped MDC correlation logging and cleanup.
+- [x] Configured the application log pattern to include the correlation ID.
+- [x] Added direct filter tests for generated/supplied IDs, invalid/duplicate IDs, Swagger/OpenAPI exclusions and MDC cleanup.
 
-**Verification still required locally:**
-- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`.
-- [ ] Start the service and verify Swagger UI and `/v3/api-docs`.
-- [ ] Execute the event API happy-path and invalid-input checks.
+**Manual correlation-ID checks confirmed from the PowerShell output shared on December 21, 2026:**
+- [x] Missing ID on `GET /events` returned HTTP 200 with a generated response ID.
+- [x] A valid supplied UUID was preserved.
+- [x] A malformed UUID returned HTTP 400.
 
-**Day 10 outcome:** Event API implementation, service-layer separation, contract updates and automated test code are committed. Local Maven and runtime verification are pending.
+**Remaining local verification before Day 10 can be closed:**
+- [ ] Run `.`\`mvnw.cmd -Dtest=CorrelationIdFilterTest test` from `booking-service`.
+- [ ] Run `.`\`mvnw.cmd clean verify` from `booking-service`.
+- [ ] Verify Swagger UI and `/v3/api-docs` load without a manually supplied correlation ID.
+- [ ] Execute a runtime event API smoke test covering successful creation (201), listing, generated seat retrieval, invalid input (400) and unknown event (404).
+
+**Day 10 outcome:** Implementation and automated test code are committed. Three live correlation-ID checks have been confirmed. Full local Maven and runtime verification remain pending.
 
 ### Next
 
