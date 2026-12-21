@@ -79,6 +79,10 @@ Notifies the attendee after a booking is successfully confirmed.
 }
 ```
 
+### Correlation ID semantics
+
+The event envelope's `correlationId` is the logical request correlation identifier. It is distinct from an OpenTelemetry trace ID. When the Kafka publisher and consumer are implemented, the publisher must also copy this value into the Kafka record's `X-Correlation-Id` header, and consumers and dead-letter handling must preserve the original value.
+
 ### Field Definitions
 
 | Field | Type | Description |
@@ -87,7 +91,7 @@ Notifies the attendee after a booking is successfully confirmed.
 | eventType | String | Event type; initially booking.confirmed |
 | eventVersion | Integer | Version of the event payload schema |
 | occurredAt | Timestamp | UTC event creation time |
-| correlationId | UUID | Distributed tracing identifier |
+| correlationId | UUID | Identifier used to correlate the same logical request across service logs and asynchronous processing |
 | booking.bookingId | UUID | Confirmed booking identifier |
 | booking.userId | String | Attendee identifier |
 | booking.eventId | UUID | Business event being booked |
