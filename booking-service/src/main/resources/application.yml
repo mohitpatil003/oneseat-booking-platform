@@ -31,6 +31,10 @@ spring:
 server:
   port: 8081
 
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId:-}]"
+
 management:
   endpoints:
     web:
