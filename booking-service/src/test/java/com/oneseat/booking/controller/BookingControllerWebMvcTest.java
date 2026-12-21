@@ -84,7 +84,9 @@ class BookingControllerWebMvcTest {
                         .header("userId", "user-one")
                         .header("Idempotency-Key", "idem-constraint")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"holdToken\\":\\"event.token\\"}"))
+                        .content("""
+                                {"holdToken":"event.token"}
+                                """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SEAT_UNAVAILABLE"))
                 .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
