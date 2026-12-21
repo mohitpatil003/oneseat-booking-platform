@@ -92,6 +92,17 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
     }
 
     @Test
+    void shouldReturnNotFoundForUnknownHoldToken() throws Exception {
+        TestEvent event = createEvent(1);
+        String unknownToken = event.eventId() + "." + UUID.randomUUID();
+
+        assertThatThrownBy(() -> bookingConfirmationService.confirm(
+                "user-one", "wrong-token-" + UUID.randomUUID(), new ConfirmBookingRequest(unknownToken)))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThat(bookingRepository.findByEventIdAndStatus(event.eventId(), BookingStatus.PENDING)).isEmpty();
+    }
+
+    @Test
     void shouldRejectAnotherUsersHold() throws Exception {
         TestEvent event = createEvent(1);
         String token = createHold(event, "user-one", Duration.ofMinutes(5));
@@ -144,7 +155,7 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
         TestEvent event = createEvent(1);
         UUID existingBookingId = UUID.randomUUID();
         bookingRepository.saveAndFlush(new Booking(
-                existingBookingId, event.eventId(), "existing-user", BookingStatus.PENDING, 1_000L));
+                existingBookingId, event.eventId(), "existing-user", BookingStatus.CONFIRMED, 1_000L));
         bookingSeatRepository.saveAndFlush(
                 new BookingSeat(new BookingSeatId(existingBookingId, event.seatIds().getFirst()), event.eventId()));
 
@@ -153,8 +164,9 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
                 "user-one", "already-claimed-" + UUID.randomUUID(), new ConfirmBookingRequest(token)))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        assertThat(bookingRepository.findByEventIdAndStatus(event.eventId(), BookingStatus.PENDING))
+        assertThat(bookingRepository.findByEventIdAndStatus(event.eventId(), BookingStatus.CONFIRMED))
                 .hasSize(1);
+        assertThat(bookingRepository.findByEventIdAndStatus(event.eventId(), BookingStatus.PENDING)).isEmpty();
         assertThat(bookingSeatRepository.findByEventIdAndReleasedAtIsNull(event.eventId()))
                 .hasSize(1);
         assertThat(redisSeatHoldStore.validateHold(token, "user-one").seatIds())

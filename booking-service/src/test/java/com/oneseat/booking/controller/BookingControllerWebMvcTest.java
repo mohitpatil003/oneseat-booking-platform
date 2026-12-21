@@ -7,6 +7,7 @@ import com.oneseat.booking.exception.IdempotencyConflictException;
 import com.oneseat.booking.service.BookingConfirmationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -68,6 +69,23 @@ class BookingControllerWebMvcTest {
                         .content("{\"holdToken\":\"event.token\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldMapDatabaseConstraintViolationTo409() throws Exception {
+        when(bookingConfirmationService.confirm(
+                eq("user-one"), eq("idem-constraint"), eq(new ConfirmBookingRequest("event.token"))))
+                .thenThrow(new DataIntegrityViolationException("duplicate active seat claim"));
+
+        mockMvc.perform(post("/bookings/confirm")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one")
+                        .header("Idempotency-Key", "idem-constraint")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"holdToken\\":\\"event.token\\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SEAT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
     }
 
     @Test
