@@ -27,6 +27,17 @@ oneseat-booking-platform/
 - Configuration comes from environment variables, with defaults in application.yml.
 - Every service call carries an X-Correlation-Id header.
 
+## Correlation ID and request logging
+
+- Every incoming business HTTP request receives an effective correlation ID. If the caller does not supply one, the receiving service generates a UUID.
+- A supplied correlation ID must be a single canonical UUID. Malformed or duplicate values are rejected.
+- Swagger UI and OpenAPI documentation routes are excluded from correlation ID processing so the documentation remains accessible without a caller-provided header.
+- The Booking Service stores the effective ID as a request attribute, returns it in the `X-Correlation-Id` response header, and places it in SLF4J MDC for request-scoped logging.
+- MDC is cleared in a `finally` block after request processing, including exceptional completion, to prevent values leaking across reused servlet threads.
+- Downstream REST calls and Kafka events must preserve the originating correlation ID when those integrations are implemented.
+- A correlation ID connects application logs for a logical request; it is not an authorization credential or an OpenTelemetry trace ID.
+
+
 Note: the service folders and docker-compose.yml are created from Day 8 onwards (booking-service Day 8, payment-service Day 16, notification-service Day 20).
 
 ## System diagram
