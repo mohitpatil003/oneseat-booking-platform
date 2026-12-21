@@ -166,8 +166,8 @@ Implementation and test coverage are committed. The following manual correlation
 
 **Remaining local verification before Day 10 can be fully closed:**
 
-- [ ] Run `.`\`mvnw.cmd -Dtest=CorrelationIdFilterTest test` after pulling the latest commits; confirm MDC setup and cleanup tests pass.
-- [ ] Run `.`\`mvnw.cmd clean verify` from `booking-service`; confirm the complete test suite and Maven verification lifecycle pass.
+- [ ] Run `.\mvnw.cmd -Dtest=CorrelationIdFilterTest test` after pulling the latest commits; confirm MDC setup and cleanup tests pass.
+- [ ] Run `.\mvnw.cmd clean verify` from `booking-service`; confirm the complete test suite and Maven verification lifecycle pass.
 - [ ] Verify Swagger UI at `/swagger-ui/index.html` and the OpenAPI document at `/v3/api-docs` load successfully without a manually supplied correlation ID.
 - [ ] Complete a runtime event API smoke test: valid `POST /events` returns 201 and creates the requested seats; `GET /events` lists the event; `GET /events/{eventId}/seats` returns the generated seats; invalid event input returns 400; an unknown event returns 404.
 
