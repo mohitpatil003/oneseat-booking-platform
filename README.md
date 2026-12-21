@@ -12,7 +12,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
 > Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
 > Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
-> Day 12 implementation added: owner-checked Redis hold release, release API, automated tests and Booking Service CI; local verification and the first CI run are pending.
+> Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
 
 ---
 
@@ -443,18 +443,20 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 12 — Release and CI
 
-**Status: Implementation added; local verification and the first GitHub Actions run are pending.**
+**Status: Completed and locally verified (December 21, 2026). GitHub Actions Booking Service CI passed.**
 
 - [x] Added owner-checked Redis Lua compare-and-delete release.
 - [x] Added `DELETE /holds/{holdToken}` with documented HTTP responses.
 - [x] Added Redis, service and MVC tests for release, ownership and stale-token safety.
 - [x] Added the Booking Service GitHub Actions workflow.
-- [ ] Run the targeted release tests and complete Maven `clean verify` locally.
-- [ ] Confirm the GitHub Actions workflow finishes successfully.
+- [x] Ran the targeted Redis, service and MVC release tests locally.
+- [x] Ran the complete Booking Service Maven `clean verify` lifecycle locally.
+- [x] Manually verified owner release (HTTP 204), wrong-owner rejection (HTTP 403), repeated release (HTTP 404), expiry and stale-token protection.
+- [x] Confirmed the Booking Service GitHub Actions workflow completed successfully.
 
 ### Next
 
-- [ ] Complete Day 12 local verification and confirm the Booking Service CI run is green.
+- [ ] Day 13: Continue Booking Service implementation according to the project plan.
 
 ---
 

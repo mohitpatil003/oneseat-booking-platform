@@ -203,7 +203,7 @@ The user confirmed that all local verification steps were run successfully on De
 
 ## Day 12 – Hold Release and CI
 
-**Status: Implementation added; local verification and GitHub Actions verification pending.**
+**Status: Completed and locally verified (December 21, 2026). GitHub Actions Booking Service CI passed.**
 
 **Implemented:**
 - Changed newly created hold tokens to the routable format `<eventId>.<randomUUID>`. The API continues to treat the token as an opaque value; the event prefix identifies the Redis Cluster hash slot without scanning Redis.
@@ -214,17 +214,20 @@ The user confirmed that all local verification steps were run successfully on De
 - Added Redis integration coverage for successful release, wrong-owner rejection, expired/malformed tokens and stale-token protection for a newer seat owner.
 - Added service and MVC tests for release success, ownership rejection, not-found handling and missing `userId`.
 - Added `.github/workflows/booking-service-ci.yml` for Java 21 and Maven `clean verify`, triggered by Booking Service changes and pull requests, with a manual trigger.
-- Updated ADR-001 and README to document release semantics and the current verification status.
+- Updated ADR-001 and README to document release semantics and the completed verification status.
 
-**Verification pending:**
-- [ ] Run the targeted Redis, service and MVC release tests locally.
-- [ ] Run the complete Booking Service Maven `clean verify` lifecycle locally.
-- [ ] Manually verify owner release, wrong-owner rejection, expiry and reacquisition through the REST API.
-- [ ] Confirm the GitHub Actions Booking Service CI run is green.
+**Verification completed locally by the project owner:**
+- [x] Ran the targeted Redis, service and MVC release tests; all passed.
+- [x] Ran the complete Booking Service Maven `clean verify` lifecycle; it passed.
+- [x] Manually verified owner release returns HTTP 204 and the released seats become AVAILABLE.
+- [x] Verified a different user receives HTTP 403 and cannot release the hold.
+- [x] Verified repeating a successful release returns HTTP 404.
+- [x] Verified an expired hold can be reacquired and an old token cannot release the newer user's hold.
+- [x] Confirmed the Booking Service GitHub Actions workflow completed successfully (run #1).
 
-**Day 12 outcome:** Implementation is prepared. Do not mark Day 12 complete until local verification and the GitHub Actions run both pass.
+**Day 12 outcome:** Completed and locally verified. Owner-checked Redis hold release, REST API handling, automated tests, stale-token protection and Booking Service CI are implemented, tested and documented.
 
-**Next:** Complete Day 12 verification, then continue Week 2 according to the project plan.
+**Next:** Day 13 – Continue Booking Service implementation according to the project plan.
 
 ---
 
