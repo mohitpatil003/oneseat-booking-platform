@@ -45,7 +45,7 @@ class SeatAvailabilityServiceTest {
         Seat pending = new Seat(UUID.randomUUID(), eventId, "2");
         Seat redisHeld = new Seat(UUID.randomUUID(), eventId, "3");
         Seat available = new Seat(UUID.randomUUID(), eventId, "4");
-        Booking confirmed = new Booking(confirmedId, eventId, UUID.randomUUID(), BookingStatus.CONFIRMED, 100L);
+        Booking confirmed = new Booking(confirmedId, eventId, "confirmed-user", BookingStatus.CONFIRMED, 100L);
 
         when(eventRepository.existsById(eventId)).thenReturn(true);
         when(seatRepository.findByEventId(eventId)).thenReturn(List.of(sold, pending, redisHeld, available));
