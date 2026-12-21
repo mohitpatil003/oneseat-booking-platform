@@ -13,6 +13,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
 > Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
 > Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
+> Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
 
 ---
 
@@ -456,21 +457,29 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 13 — Booking Confirmation
 
-**Implementation committed; local verification by the project owner is pending.**
+**Status: Completed and locally verified (December 22, 2026). GitHub Actions Booking Service CI passed.**
 
-- Added `POST /bookings/confirm` with hold ownership and remaining-TTL validation.
-- Added transactional creation of a `PENDING` booking, durable booking-seat claims and stored idempotency response.
+- Added \`POST /bookings/confirm\` with hold ownership, token validation and the minimum remaining-TTL rule.
+- Added transactional creation of a \`PENDING\` booking, durable booking-seat claims and the stored idempotency response.
 - Added PostgreSQL conflict handling; the active-seat partial unique index remains the final protection against double booking.
 - Redis hold cleanup runs only after the booking transaction commits. A cleanup failure does not undo a committed booking.
-- The development price is configurable with `BOOKING_PRICE_PER_SEAT_CENTS`; the default of 1000 cents per seat is a placeholder, not a business price.
-- Added integration coverage for successful confirmation and post-commit Redis cleanup, expired and wrong-token holds, wrong-owner holds, insufficient remaining TTL, idempotent replay and request-hash conflict, a pre-existing `CONFIRMED` booking with an active seat claim, and a ten-thread database race after Redis state is removed.
-- Added MVC coverage for mapping database constraint violations to HTTP 409 `SEAT_UNAVAILABLE`.
+- The development price is configurable with \`BOOKING_PRICE_PER_SEAT_CENTS\`; the default of 1000 cents per seat is a placeholder, not a business price.
+- Added integration coverage for successful confirmation and post-commit Redis cleanup, expired and wrong-token holds, wrong-owner holds, insufficient remaining TTL, idempotent replay and request-hash conflict, an existing \`CONFIRMED\` booking with an active seat claim, and a ten-thread database race after Redis state is removed.
+- Added MVC coverage for mapping database constraint violations to HTTP 409 \`SEAT_UNAVAILABLE\`.
 
-**Day 13 outcome:** Implementation and tests are present. Run the local Maven verification after pulling `main` before marking the day complete.
+**Verification completed locally by the project owner on December 22, 2026:**
+- [x] Ran the focused booking confirmation integration and controller tests.
+- [x] Ran the complete Booking Service Maven \`clean verify\` lifecycle with Docker/Testcontainers available.
+- [x] Verified the ten-thread database race creates exactly one booking and one active seat claim after Redis hold state is removed.
+- [x] Verified the confirmation happy path, idempotent replay, conflicting idempotency request, expired/wrong-token/wrong-owner/insufficient-TTL holds and already-claimed seat behavior.
+- [x] Verified the confirmation API flow locally.
+- [x] Confirmed GitHub Actions Booking Service CI passed all 72 tests with zero failures and zero errors.
+
+**Day 13 outcome:** Completed and locally verified. Booking confirmation, transaction-safe persistence, post-commit Redis cleanup, idempotency, database-enforced seat uniqueness, HTTP conflict handling, automated tests and project documentation are implemented, tested and committed.
 
 ### Next
 
-- [ ] Day 14: Complete local Day 13 verification, then continue with the next planned Booking Service workflow.
+- [ ] Day 14: Continue with the next planned Booking Service workflow.
 
 ---
 
