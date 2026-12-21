@@ -61,6 +61,30 @@ class SeatHoldControllerWebMvcTest {
     }
 
     @Test
+    void shouldAcceptExactlyFourSeats() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        List<UUID> seatIds = List.of(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        Instant expiresAt = Instant.parse("2026-12-21T12:05:00Z");
+        when(seatHoldService.createHold(eq(eventId), eq("user-one"), any()))
+                .thenReturn(new HoldResponse("hold-token-four-seats", eventId, seatIds, expiresAt));
+
+        mockMvc.perform(post("/events/{eventId}/holds", eventId)
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "seatIds": ["%s", "%s", "%s", "%s"] }
+                                """.formatted(seatIds.get(0), seatIds.get(1), seatIds.get(2), seatIds.get(3))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.seatIds.length()").value(4))
+                .andExpect(jsonPath("$.seatIds[0]").value(seatIds.get(0).toString()))
+                .andExpect(jsonPath("$.seatIds[1]").value(seatIds.get(1).toString()))
+                .andExpect(jsonPath("$.seatIds[2]").value(seatIds.get(2).toString()))
+                .andExpect(jsonPath("$.seatIds[3]").value(seatIds.get(3).toString()));
+    }
+
+    @Test
     void shouldReturn409WhenAnotherUserAlreadyHoldsASeat() throws Exception {
         UUID eventId = UUID.randomUUID();
         UUID seatId = UUID.randomUUID();

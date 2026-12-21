@@ -302,4 +302,78 @@ Completed the initial requirements and architecture design, documented five arch
 
 **Day 13 outcome:** Completed and locally verified. Booking confirmation, transaction-safe persistence, post-commit Redis cleanup, idempotency, database-enforced seat uniqueness, conflict handling, automated tests and project documentation are implemented, tested and committed.
 
-**Next:** Day 14 – Continue the next planned Booking Service workflow.
+**Next:** Day 14 – Hold hardening, Week 2 backlog review and retrospective.
+
+## Day 14 – Hold Hardening and Week 2 Retrospective
+
+**Status: Implementation committed; local verification pending.**
+
+**Implemented:**
+- Added an MVC test proving a valid four-seat hold request returns all four requested seat IDs.
+- Added a service-layer test proving a five-seat request is rejected before any repository or Redis interaction.
+- Added a concurrent Redis integration test in which two users request overlapping four-seat holds at the same time. The test asserts exactly one complete hold succeeds, every winning seat key belongs to that hold, and the losing request leaves no partial seat keys or token metadata.
+- Reviewed the remaining Week 2 backlog and recorded the retrospective below.
+- No production implementation, API contract, dependency or architecture change was required; the existing four-seat validation and atomic Lua reservation remain in place.
+
+**Local verification required:**
+- [ ] Run the targeted controller and service tests.
+- [ ] Run the Redis Testcontainers integration tests, including the concurrent overlapping-hold scenario.
+- [ ] Run the complete Booking Service Maven `clean verify` lifecycle.
+- [ ] Review the Booking Service GitHub Actions result after the test changes are pushed.
+- [ ] After all required verification succeeds, create and push the annotated `v0.1` tag.
+
+**Day 14 outcome:** The hardening tests and Week 2 review are recorded. Day 14 and the `v0.1` release remain pending until local verification succeeds.
+
+---
+
+# Week 2 Retrospective – Booking Service Foundation
+
+### What went well
+- Established an independent Java 21 / Spring Boot Booking Service with its own Maven build.
+- Implemented PostgreSQL persistence, Flyway migrations, JPA entities and repositories.
+- Delivered event creation, event listing and seat availability APIs with validation and consistent error handling.
+- Implemented five-minute Redis holds, atomic multi-seat reservation, owner-checked release and stale-token protection.
+- Implemented transactional booking confirmation, idempotency, durable database seat claims and post-commit Redis cleanup.
+- Added automated tests and a Booking Service GitHub Actions workflow.
+
+### Challenges
+- Keeping temporary Redis holds consistent with durable PostgreSQL booking-seat claims without a distributed transaction.
+- Ensuring concurrent requests cannot create partial holds or duplicate durable seat claims.
+- Preserving idempotent confirmation behaviour when the original Redis hold has already been released.
+- Keeping API contracts, ADRs, implementation and progress documentation aligned.
+
+### Lessons learned
+- Redis Lua scripts provide an atomic boundary for multi-key temporary holds.
+- PostgreSQL constraints remain the final authority for durable seat ownership.
+- A successful database commit must not be undone by a later Redis cleanup failure.
+- Idempotent replay must be checked before validating a temporary hold that may no longer exist.
+- Concurrency tests should assert the complete resulting state, not only the number of successful responses.
+
+### Week 2 backlog review
+
+**Completed in the Booking Service foundation:**
+- Persistence and database constraints.
+- Event and seat availability APIs.
+- Temporary holds and owner-checked release.
+- Booking confirmation, idempotency and durable seat claims.
+- Booking Service CI and the hardening coverage added for Day 14.
+
+**Remaining Must Have work:**
+- Implement Payment Service and idempotent simulated charges.
+- Integrate Booking Service with `POST /charges` and `GET /charges/{bookingId}`.
+- Handle payment timeouts and safely reconcile unresolved outcomes without prematurely releasing seats.
+- Implement transactional outbox publishing for `booking.confirmed`.
+
+**Remaining Should Have work:**
+- Implement the idempotent Notification Service Kafka consumer.
+- Add bounded retries and dead-letter handling.
+- Implement scheduled stale-`PENDING` reconciliation, or document and provide an operational recovery mechanism if scheduling is deferred.
+
+**Deferred scope:**
+- Confirmed-booking cancellation and refunds remain Could Have items.
+- Admin dashboards, rate limiting, JWT authentication, virtual waiting room and advanced monitoring remain deferred.
+- Day 14 does not introduce any of these features.
+
+### Week 2 outcome
+
+The Booking Service foundation now covers the event-to-hold-to-booking workflow, including durable seat protection and idempotent confirmation. The next implementation milestone is the Payment Service and its integration with Booking Service. The `v0.1` release is gated on successful Day 14 verification.

@@ -112,6 +112,70 @@ class RedisSeatHoldStoreIntegrationTest {
         assertThat(redisTemplate.opsForValue().get(tokenKey(eventId, attemptedToken))).isNull();
     }
 
+    @Test
+    void concurrentOverlappingFourSeatHoldsAllowOnlyOneCompleteReservation() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        List<UUID> firstSeatIds = List.of(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        List<UUID> secondSeatIds = List.of(
+                firstSeatIds.get(2), firstSeatIds.get(3), UUID.randomUUID(), UUID.randomUUID());
+        String firstToken = routableToken(eventId);
+        String secondToken = routableToken(eventId);
+
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Boolean> firstAttempt = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting to start the first Redis hold attempt.");
+                }
+                return seatHoldStore.tryHoldSeats(
+                        eventId, firstSeatIds, firstToken,
+                        metadata(firstToken, eventId, "user-one", firstSeatIds), Duration.ofMinutes(5));
+            });
+            Future<Boolean> secondAttempt = executor.submit(() -> {
+                ready.countDown();
+                if (!start.await(10, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting to start the second Redis hold attempt.");
+                }
+                return seatHoldStore.tryHoldSeats(
+                        eventId, secondSeatIds, secondToken,
+                        metadata(secondToken, eventId, "user-two", secondSeatIds), Duration.ofMinutes(5));
+            });
+
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            boolean firstWon = firstAttempt.get(10, TimeUnit.SECONDS);
+            boolean secondWon = secondAttempt.get(10, TimeUnit.SECONDS);
+            assertThat(firstWon).isNotEqualTo(secondWon);
+
+            String winningToken = firstWon ? firstToken : secondToken;
+            String losingToken = firstWon ? secondToken : firstToken;
+            List<UUID> winningSeatIds = firstWon ? firstSeatIds : secondSeatIds;
+            List<UUID> allRequestedSeatIds = new java.util.ArrayList<>(firstSeatIds);
+            for (UUID seatId : secondSeatIds) {
+                if (!allRequestedSeatIds.contains(seatId)) allRequestedSeatIds.add(seatId);
+            }
+
+            for (UUID seatId : allRequestedSeatIds) {
+                String expectedValue = winningSeatIds.contains(seatId) ? winningToken : null;
+                assertThat(redisTemplate.opsForValue().get(seatKey(eventId, seatId)))
+                        .as("seat key for %s", seatId)
+                        .isEqualTo(expectedValue);
+            }
+
+            assertThat(redisTemplate.opsForValue().get(tokenKey(eventId, winningToken))).isNotNull();
+            assertThat(redisTemplate.opsForValue().get(tokenKey(eventId, losingToken))).isNull();
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
     private String metadata(String token, UUID eventId, String userId, List<UUID> seatIds) {
         return "{\"holdToken\":\"" + token + "\",\"eventId\":\"" + eventId
                 + "\",\"userId\":\"" + userId + "\",\"seatIds\":[\""

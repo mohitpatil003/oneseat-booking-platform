@@ -14,6 +14,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
 > Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
 > Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
+> Day 14 hardening tests and Week 2 retrospective added; local verification and the v0.1 release remain pending.
 
 ---
 
@@ -477,9 +478,23 @@ The key architecture decisions are recorded as ADRs:
 
 **Day 13 outcome:** Completed and locally verified. Booking confirmation, transaction-safe persistence, post-commit Redis cleanup, idempotency, database-enforced seat uniqueness, HTTP conflict handling, automated tests and project documentation are implemented, tested and committed.
 
+### Day 14 — Hold Hardening and Week 2 Retrospective
+
+**Status: Implementation added; local verification pending.**
+
+- [x] Added an MVC boundary test for a valid four-seat hold request.
+- [x] Added a service-layer test proving a five-seat request is rejected before repository or Redis access.
+- [x] Added a concurrent Redis integration test for two overlapping four-seat hold requests; it checks for one complete winner and no partial reservation by the losing request.
+- [x] Reviewed the Week 2 backlog and recorded the retrospective in `docs/progress.md`.
+- [ ] Run the targeted controller, service and Redis integration tests locally.
+- [ ] Run the complete Booking Service Maven `clean verify` lifecycle.
+- [ ] Publish the annotated `v0.1` tag after all required verification succeeds.
+
+**Day 14 outcome:** The existing hold implementation is retained; additional boundary and concurrency coverage is in place. Completion and release remain gated on local verification.
+
 ### Next
 
-- [ ] Day 14: Continue with the next planned Booking Service workflow.
+- [ ] Day 15: Implement the Payment Service foundation and idempotent simulated charge API.
 
 ---
 

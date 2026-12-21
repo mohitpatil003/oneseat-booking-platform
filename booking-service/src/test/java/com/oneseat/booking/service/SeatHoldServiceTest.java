@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -68,6 +69,19 @@ class SeatHoldServiceTest {
         org.assertj.core.api.Assertions.assertThat(response.holdToken()).startsWith(eventId + ".");
         org.assertj.core.api.Assertions.assertThat(response.expiresAt()).isNotNull();
         verify(redisSeatHoldStore).tryHoldSeats(eq(eventId), eq(seatIds), anyString(), anyString(), eq(HOLD_TTL));
+    }
+
+    @Test
+    void shouldRejectMoreThanFourSeatsBeforeCallingRepositoriesOrRedis() {
+        List<UUID> seatIds = List.of(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID());
+
+        assertThrows(com.oneseat.booking.exception.InvalidHoldRequestException.class,
+                () -> seatHoldService.createHold(
+                        UUID.randomUUID(), "user-one", new CreateHoldRequest(seatIds)));
+
+        verifyNoInteractions(eventRepository, seatRepository, bookingSeatRepository, redisSeatHoldStore);
     }
 
     @Test
