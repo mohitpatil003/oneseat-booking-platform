@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -21,6 +22,7 @@ import java.util.UUID;
 public class CorrelationIdFilter extends OncePerRequestFilter {
 
     public static final String CORRELATION_ID_ATTRIBUTE = "oneseat.correlationId";
+    public static final String CORRELATION_ID_MDC_KEY = "correlationId";
     private static final String HEADER_NAME = "X-Correlation-Id";
 
     private final ObjectMapper objectMapper;
@@ -77,7 +79,12 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         request.setAttribute(CORRELATION_ID_ATTRIBUTE, correlationIdValue);
         response.setHeader(HEADER_NAME, correlationIdValue);
 
-        filterChain.doFilter(request, response);
+        MDC.put(CORRELATION_ID_MDC_KEY, correlationIdValue);
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            MDC.remove(CORRELATION_ID_MDC_KEY);
+        }
     }
 
     private void writeInvalidCorrelationIdResponse(HttpServletResponse response) throws IOException {
