@@ -116,7 +116,7 @@ class BookingControllerWebMvcTest {
                 .andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"))
                 .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
     }
-@Test
+    @Test
     void shouldRetrieveBookingForItsOwner() throws Exception {
         UUID bookingId = UUID.randomUUID();
         UUID eventId = UUID.randomUUID();

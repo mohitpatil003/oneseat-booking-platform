@@ -21,7 +21,9 @@ public class BookingController {
     private final BookingConfirmationService bookingConfirmationService;
     private final BookingQueryService bookingQueryService;
 
-    public BookingController(BookingConfirmationService bookingConfirmationService, BookingQueryService bookingQueryService) {
+    public BookingController(
+            BookingConfirmationService bookingConfirmationService,
+            BookingQueryService bookingQueryService) {
         this.bookingConfirmationService = bookingConfirmationService;
         this.bookingQueryService = bookingQueryService;
     }
@@ -35,6 +37,7 @@ public class BookingController {
                 bookingConfirmationService.confirm(userId, idempotencyKey, request);
         return ResponseEntity.status(result.httpStatus()).body(result.booking());
     }
+
     @GetMapping("/bookings/{bookingId}")
     public ResponseEntity<BookingResponse> getBooking(
             @PathVariable UUID bookingId,
