@@ -52,7 +52,9 @@ class BookingControllerWebMvcTest {
                         .header("userId", "user-one")
                         .header("Idempotency-Key", "idem-123")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"holdToken\":\"event.token\"}"))
+                        .content("""
+                                {"holdToken":"event.token"}
+                                """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("X-Correlation-Id", CORRELATION_ID))
                 .andExpect(jsonPath("$.bookingId").value(bookingId.toString()))
