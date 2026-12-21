@@ -151,6 +151,10 @@
 - Added tests for generated correlation IDs, duplicate headers, Swagger/OpenAPI filter bypass and normal business endpoint filtering.
 - Retained the Springdoc OpenAPI dependency; removing it would remove Swagger UI and API documentation.
 - Payment and Notification Services are not yet present as service implementations in the repository; apply the same correlation ID policy when those services are created.
+- Added request-scoped SLF4J MDC handling to Booking Service and clear the correlation ID from MDC in a `finally` block after request processing.
+- Configured the application log level pattern to include the MDC correlation ID.
+- Expanded direct filter tests for generated and supplied IDs, invalid and duplicate headers, Swagger/OpenAPI bypass, MDC visibility during request processing, and MDC cleanup after exceptions.
+- Documented correlation ID semantics and the planned REST/Kafka propagation contract. Downstream propagation remains for the respective service integration work.
 
 **Verification status:**
 - [ ] Run Booking Service Maven `clean verify` locally after pulling the commit.
