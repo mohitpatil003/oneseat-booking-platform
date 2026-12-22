@@ -144,7 +144,13 @@ Completed the initial requirements and architecture design, documented five arch
 - [x] Added the application context test.
 - [x] Prepared Docker Compose infrastructure for PostgreSQL, Redis and Kafka.
 - [x] Updated README with Booking Service setup and execution instructions.
-- [x] Verified Maven dependency resolution, application startup and local infrastructure.
+
+
+**Verification:** Completed and locally verified.
+
+- [x] Verified Maven dependency resolution.
+- [x] Verified application startup.
+- [x] Verified local infrastructure.
 
 **Next:** Day 9 – Implement the Booking Service database schema, domain entities, repositories and persistence tests.
 
@@ -163,7 +169,7 @@ Completed the initial requirements and architecture design, documented five arch
 - [x] Implemented `EventRepositoryIntegrationTest` to verify event persistence and retrieval using PostgreSQL.
 - [x] Kept integration-test infrastructure isolated within the booking-service test setup.
 
-**Verification:**
+**Verification:** Completed and locally verified.
 - [x] PostgreSQL connectivity test passed.
 - [x] Redis connectivity test passed.
 - [x] Kafka connectivity test passed.
@@ -202,9 +208,7 @@ Completed the initial requirements and architecture design, documented five arch
 - [ ] Apply the same correlation ID policy when Payment and Notification Services are implemented.
 - [ ] Implement downstream correlation ID propagation as part of the respective service integrations.
 
-**Verification:**
-
-The project owner confirmed that all local verification steps were completed successfully.
+**Verification:** Completed and locally verified.
 
 - [x] Ran `.\mvnw.cmd -Dtest=CorrelationIdFilterTest test`; MDC setup and cleanup tests pass.
 - [x] Ran `.\mvnw.cmd clean verify` from `booking-service`; the complete test suite and Maven verification lifecycle pass.
@@ -221,8 +225,6 @@ The project owner confirmed that all local verification steps were completed suc
 
 ### Day 11 – Redis Seat Holds and Hold API
 
-**Verification:** Completed and locally verified.
-
 **Completed:**
 - [x] Added `CreateHoldRequest` and `HoldResponse` DTO records. Requests are limited to one through four unique seat IDs.
 - [x] Added `POST /events/{eventId}/holds` using the existing Booking Service OpenAPI contract and required `userId` header.
@@ -235,7 +237,7 @@ The project owner confirmed that all local verification steps were completed suc
 - [x] Added service tests for success, Redis conflict, missing events and active database seat claims.
 - [x] Added MVC tests for HTTP 201, HTTP 409, validation failures and the required `userId` header.
 
-**Verification completed locally by the project owner:**
+**Verification:** Completed and locally verified.
 - [x] Ran `RedisSeatHoldStoreIntegrationTest`, `SeatHoldServiceTest` and `SeatHoldControllerWebMvcTest`; all targeted tests passed.
 - [x] Ran the complete Booking Service Maven `clean verify` lifecycle; it passed.
 - [x] Manually verified the hold API flow: first holder succeeds, a competing holder receives HTTP 409, seat availability reports HELD while the hold is active, and the seat can be acquired after TTL expiry.
@@ -262,7 +264,7 @@ The project owner confirmed that all local verification steps were completed suc
 - [x] Added `.github/workflows/booking-service-ci.yml` for Java 21 and Maven `clean verify`, triggered by Booking Service changes and pull requests, with a manual trigger.
 - [x] Updated ADR-001 and README to document release semantics and the completed verification status.
 
-**Verification completed locally by the project owner:**
+
 - [x] Ran the targeted Redis, service and MVC release tests; all passed.
 - [x] Ran the complete Booking Service Maven `clean verify` lifecycle; it passed.
 - [x] Manually verified owner release returns HTTP 204 and the released seats become AVAILABLE.
@@ -294,7 +296,7 @@ The project owner confirmed that all local verification steps were completed suc
 - [x] Added MVC coverage proving database constraint violations return a clean HTTP 409 `SEAT_UNAVAILABLE` response.
 - [x] Updated the Booking Service OpenAPI contract, endpoint inventory, database schema notes and README.
 
-**Verification completed locally by the project owner:**
+
 - [x] Ran `.\mvnw.cmd -Dtest=BookingConfirmationServiceIntegrationTest,BookingControllerWebMvcTest test`; targeted confirmation integration and controller tests passed.
 - [x] Ran `.\mvnw.cmd clean verify` from `booking-service`; the complete Maven verification lifecycle passed with Docker/Testcontainers available.
 - [x] Verified the ten-thread database race after Redis hold state was removed; exactly one booking and one active seat claim were created.
@@ -326,7 +328,7 @@ The project owner confirmed that all local verification steps were completed suc
 
 **Scope note:** No database migration or Payment Service change is required for the Day 14 hold-hardening and booking-retrieval changes. The existing four-seat validation and atomic Lua reservation remain in place.
 
-**Verification completed locally by the project owner:**
+
 - [x] Ran the targeted hold controller and service tests.
 - [x] Ran the booking retrieval controller, service and database integration tests.
 - [x] Ran the Redis Testcontainers integration tests, including the concurrent overlapping-hold scenario.
