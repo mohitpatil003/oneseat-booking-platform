@@ -172,4 +172,15 @@ class BookingControllerWebMvcTest {
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 
+
+    @Test
+    void shouldReturnBadRequestWhenBookingIdIsNotUuid() throws Exception {
+        mockMvc.perform(get("/bookings/{bookingId}", "not-a-uuid")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
 }

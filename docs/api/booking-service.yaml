@@ -16,6 +16,7 @@ tags:
   - name: Seats
   - name: Holds
   - name: Bookings
+  - name: Operations
 
 paths:
 
@@ -103,6 +104,8 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/SeatResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -142,8 +145,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -169,6 +170,8 @@ paths:
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -222,11 +225,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Hold expired, required TTL is unavailable, seat claim conflict, or idempotency conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          $ref: '#/components/responses/Conflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
         '500':
@@ -269,17 +268,129 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /actuator/health:
+    get:
+      tags:
+        - Operations
+      summary: Report Booking Service health
+      operationId: getBookingServiceHealth
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Service health is UP or UNKNOWN
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: Service health is DOWN or OUT_OF_SERVICE
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /actuator/health/liveness:
+    get:
+      tags:
+        - Operations
+      summary: Report Booking Service liveness probe
+      operationId: getBookingServiceLiveness
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Liveness state is healthy
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: Liveness state is broken
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /actuator/health/readiness:
+    get:
+      tags:
+        - Operations
+      summary: Report Booking Service readiness probe
+      operationId: getBookingServiceReadiness
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Application is ready to receive traffic
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: Application is not ready to receive traffic
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /actuator/info:
+    get:
+      tags:
+        - Operations
+      summary: Return Booking Service build and application information
+      operationId: getBookingServiceInfo
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Application information returned; may be an empty object when no info contributors are configured
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
 components:
 
   parameters:
     CorrelationId:
       name: X-Correlation-Id
       in: header
-      required: true
+      required: false
       schema:
         type: string
         format: uuid
-      description: Correlation identifier for distributed tracing.
+      description: Optional correlation identifier for distributed tracing. If omitted or blank, the service generates one. A malformed UUID or duplicate header value returns HTTP 400 with INVALID_CORRELATION_ID.
 
     UserId:
       name: userId
@@ -437,18 +548,49 @@ components:
 
     ErrorResponse:
       type: object
+      required:
+        - code
+        - message
+        - correlationId
       properties:
         code:
           type: string
+          enum:
+            - BAD_REQUEST
+            - INVALID_CORRELATION_ID
+            - RESOURCE_NOT_FOUND
+            - SEAT_UNAVAILABLE
+            - IDEMPOTENCY_CONFLICT
+            - HOLD_NOT_OWNED
+            - BOOKING_NOT_OWNED
+            - DEPENDENCY_UNAVAILABLE
+            - INTERNAL_ERROR
         message:
           type: string
         correlationId:
           type: string
+          format: uuid
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - UP
+            - DOWN
+            - OUT_OF_SERVICE
+            - UNKNOWN
 
   responses:
 
     BadRequest:
-      description: Invalid request
+      description: Invalid request, missing required header, malformed UUID path parameter, or invalid correlation ID
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
       content:
         application/json:
           schema:
@@ -456,41 +598,49 @@ components:
 
     Forbidden:
       description: Caller does not own the requested hold or booking
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
 
     NotFound:
-      description: Resource not found
+      description: Event, seat, hold, or booking resource not found
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
 
     Conflict:
-      description: Resource or idempotency conflict
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-
-    TooManyRequests:
-      description: Rate limit exceeded
+      description: Seat is unavailable or the idempotency key was reused with a different request
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
 
     ServiceUnavailable:
-      description: Required dependency unavailable
+      description: A required database or Redis dependency is temporarily unavailable
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
 
     InternalError:
-      description: Unexpected internal error
+      description: Unexpected internal application error
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
       content:
         application/json:
           schema:

@@ -220,4 +220,14 @@ class EventControllerWebMvcTest {
                 .andExpect(jsonPath("$.correlationId").isNotEmpty())
                 .andExpect(header().exists("X-Correlation-Id"));
     }
+
+    @Test
+    void shouldReturnBadRequestWhenEventIdIsNotUuid() throws Exception {
+        mockMvc.perform(get("/events/{eventId}/seats", "not-a-uuid")
+                        .header("X-Correlation-Id", CORRELATION_ID))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
 }

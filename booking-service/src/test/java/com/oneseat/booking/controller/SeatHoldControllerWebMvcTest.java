@@ -196,4 +196,17 @@ class SeatHoldControllerWebMvcTest {
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 
+
+    @Test
+    void shouldReturnBadRequestWhenEventIdIsNotUuid() throws Exception {
+        mockMvc.perform(post("/events/{eventId}/holds", "not-a-uuid")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seatIds\": [\"" + UUID.randomUUID() + "\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
 }
