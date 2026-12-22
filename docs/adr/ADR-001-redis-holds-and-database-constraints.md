@@ -17,7 +17,7 @@ Redis provides fast temporary reservation with TTL, but it must not be the sourc
 2. A user can hold a maximum of four seats per request.
 3. Reserve all requested seats atomically. Partial reservations are not allowed.
 4. Keep booking and booking-seat records in booking_db.
-5. Enforce a partial unique index on (event_id, seat_id) WHERE released_at IS NULL.
+5. Enforce a partial unique index on `(event_id, seat_id)` where `released_at IS NULL`.
 6. PENDING and CONFIRMED bookings retain their active seat claims.
 7. FAILED and EXPIRED bookings release their claims by setting released_at in the same database transaction as the status change.
 8. Redis holds are temporary coordination data. PostgreSQL is the source of truth for durable booking claims.

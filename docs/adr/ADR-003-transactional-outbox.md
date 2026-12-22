@@ -44,5 +44,5 @@ The design provides reliable at-least-once event publication; it does not claim 
 
 ## Alternatives Considered
 
-- Direct Kafka publication inside the booking transaction:rejected because a database transaction cannot atomically commit a Kafka message.
-- Publishing after the database commit without an outbox:rejected because a process crash could lose the event.
+- Direct Kafka publication inside the booking transaction: rejected because a database transaction cannot atomically commit a Kafka message.
+- Publishing after the database commit without an outbox: rejected because a process crash could lose the event.

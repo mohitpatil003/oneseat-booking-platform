@@ -1,4 +1,4 @@
-﻿# OneSeat - Requirements
+# OneSeat - Requirements
 
 ## 1. Problem statement
 Popular events sell out in seconds. Naive booking systems oversell seats, double-charge

@@ -17,9 +17,9 @@ Use synchronous REST communication from booking-service to payment-service.
 
 ### Payment request
 
-- Booking-service calls POST /charges.
-- bookingId is passed as the payment idempotency key.
-- Every request includes X-Correlation-Id.
+- Booking-service calls `POST /charges`.
+- `bookingId` is passed as the payment idempotency key.
+- Every request includes `X-Correlation-Id`.
 - The payment request timeout is three seconds.
 - Bounded retries reuse the same bookingId and idempotency key.
 
@@ -36,7 +36,7 @@ Its thresholds and recovery settings will be configured and validated during imp
 - A transport timeout does not prove payment failed.
 - PROCESSING and TIMED_OUT remain unresolved payment states.
 - Booking-service keeps the booking PENDING and retains active booking-seat claims.
-- Reconciliation uses GET /charges/{bookingId}.
+- Reconciliation uses `GET /charges/{bookingId}`.
 - A 404 response can trigger a safe POST retry with the same bookingId and idempotency key.
 
 Kafka is used for booking confirmation notifications, not for the synchronous payment request.

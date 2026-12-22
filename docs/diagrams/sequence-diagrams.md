@@ -95,7 +95,6 @@ Notes:
 - A definitive FAILED result releases the claims transactionally.
 - A successful booking confirmation and its outbox event are committed in the same booking_db transaction.
 
-
 ## 3. Payment Failure
 
 ```mermaid
@@ -164,7 +163,6 @@ Notes:
 - PENDING booking claims must not be freed just because Redis expires.
 - CONFIRMED bookings remain SOLD.
 - Seats without active claims become AVAILABLE.
-
 
 ## 5. Stale PENDING Reconciliation
 

@@ -19,40 +19,37 @@ coupling.
 
 The application will contain three independent services.
 
-### 1. booking-service
+### booking-service
 
-Owns:
+**Responsibilities:**
 - Events and seats
 - Temporary Redis holds
 - Bookings and booking-seat claims
 - Booking idempotency records
 - Transactional outbox events
 
-Database: booking_db
+**Database:** `booking_db`
+**Port:** `8081`
 
-Port: 8081
-
-### 2. payment-service
+### payment-service
 
 Owns:
 - Payment operations
 - Payment idempotency
 - Payment status and provider reference
 
-Database: payment_db
+**Database:** `payment_db`
+**Port:** `8082`
 
-Port: 8082
-
-### 3. notification-service
+### notification-service
 
 Owns:
 - Kafka event consumption
 - Processed event records
 - Notification processing
 
-Database: notification_db
-
-Port: 8083
+**Database:** `notification_db`
+**Port:** `8083`
 
 ### Service boundary rules
 

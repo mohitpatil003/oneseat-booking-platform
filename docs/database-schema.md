@@ -273,7 +273,6 @@ Constraint: composite primary key `(event_id, topic)`. A repeated delivery with 
 
 A Redis hold is temporary and expires after five minutes. It is not persisted in PostgreSQL. During confirmation, the booking transaction creates the `PENDING` booking and its booking-seat rows; the database uniqueness rule remains the final protection against two bookings claiming the same seat.
 
-
 ## 9. Day 13 — Booking Confirmation Persistence
 
 Flyway migration `V2__use_string_user_ids.sql` changes `bookings.user_id` and `idempotency_records.user_id` from UUID to `VARCHAR(255)`. This matches the string identity already used by the hold API (for example, `user-one`). The original V1 migration is immutable.

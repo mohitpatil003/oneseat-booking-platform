@@ -7,15 +7,16 @@ OneSeat is a backend-focused event seat-booking platform designed to handle conc
 
 The project focuses on backend engineering concepts such as concurrency control, database constraints, idempotency, distributed service communication, failure recovery, and performance testing.
 
-> **Project status:** Architecture and design completed through Day 7.  
-> Day 8 completed: Booking Service project foundation established.  
-> Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.  
-> Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
-> Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
-> Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
-> Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
-> Day 14 completed and locally verified: four-seat hold hardening, concurrent reservation protection, owner-checked booking retrieval and Week 2 retrospective. Booking Service GitHub Actions CI passed (run #13). The annotated `v0.1` release tag remains a separate release follow-up.
+**Project status**
 
+- Architecture and design completed through Day 7.
+- Day 8 completed: Booking Service project foundation established.
+- Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.
+- Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
+- Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.
+- Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
+- Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
+- Day 14 completed and locally verified: four-seat hold hardening, concurrent reservation protection, owner-checked booking retrieval and Week 2 retrospective. Booking Service GitHub Actions CI passed (run #13). The annotated `v0.1` release tag remains a separate release follow-up.
 ---
 
 ## Problem Statement
@@ -303,11 +304,11 @@ The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](d
 
 The initial event contract is `booking.confirmed`.
 
-**Producer:** booking-service  
-**Consumer:** notification-service  
-**Topic:** `booking.confirmed`  
-**Message key:** `bookingId`  
-**Dead-letter topic:** `booking.confirmed.dlq`
+- **Producer:** booking-service
+- **Consumer:** notification-service
+- **Topic:** `booking.confirmed`
+- **Message key:** `bookingId`
+- **Dead-letter topic:** `booking.confirmed.dlq`
 
 The event includes:
 
@@ -492,17 +493,17 @@ The key architecture decisions are recorded as ADRs:
 
 ### Day 14 — Hold Hardening and Week 2 Retrospective
 
-**Status: Implementation added; local verification pending.**
+**Status: Completed and locally verified (December 22, 2026).**
 
 - [x] Added an MVC boundary test for a valid four-seat hold request.
 - [x] Added a service-layer test proving a five-seat request is rejected before repository or Redis access.
 - [x] Added a concurrent Redis integration test for two overlapping four-seat hold requests; it checks for one complete winner and no partial reservation by the losing request.
 - [x] Reviewed the Week 2 backlog and recorded the retrospective in `docs/progress.md`.
-- [ ] Run the targeted controller, service and Redis integration tests locally.
-- [ ] Run the complete Booking Service Maven `clean verify` lifecycle.
+- [x] Run the targeted controller, service and Redis integration tests locally.
+- [x] Run the complete Booking Service Maven `clean verify` lifecycle.
 - [ ] Publish the annotated `v0.1` tag after all required verification succeeds.
 
-**Day 14 outcome:** The existing hold implementation is retained; additional boundary and concurrency coverage is in place. Completion and release remain gated on local verification.
+**Day 14 outcome:** The existing hold implementation is retained; additional boundary and concurrency coverage passed local verification. Booking Service GitHub Actions CI also passed (run #13). The annotated `v0.1` release tag remains a separate release follow-up.
 
 ### Next
 

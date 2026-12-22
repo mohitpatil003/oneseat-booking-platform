@@ -185,7 +185,7 @@ Kafka guarantees ordering within a partition, not across partitions.
 
 Using bookingId as the message key keeps messages for the same booking on the same partition.
 
-The initial system publishes one business event type:booking.confirmed.
+The initial system publishes one business event type: `booking.confirmed`.
 
 If future event types are added, consumers must validate event identity and version before applying state changes.
 

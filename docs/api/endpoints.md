@@ -22,7 +22,6 @@ This inventory records the current Booking Service API surface and its implement
 | `POST`   | `/bookings/confirm`       | Create a PENDING booking from a valid hold; payment is not called yet. Same-key/same-body retry returns the original booking. | `200`, `201`, `400`, `403`, `404`, `409`, `500`, `503` |
 | `GET`    | `/bookings/{bookingId}`   | Retrieve latest persisted status and seat IDs; caller must match the development `userId` owner. | `200`, `400`, `403`, `404`, `500`, `503` |
 
-
 ## Booking Service operational endpoints
 
 | Method | Endpoint | Purpose | HTTP responses |

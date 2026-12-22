@@ -64,3 +64,15 @@ Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Redis, Kafka, Flyway.
 - Never hardcode dynamically mapped Testcontainers ports.
 - Do not mark a test or implementation task complete until the relevant Maven test command passes.
 - Do not change application architecture or remove application dependencies merely to work around an integration-test infrastructure issue.
+
+## Documentation Formatting Rules
+
+- Use exactly one H1 heading per Markdown document. Use H2 for main sections and H3 for subsections.
+- Leave one blank line between headings, paragraphs, lists, tables and fenced code blocks. Remove trailing whitespace and avoid repeated blank lines.
+- Use unordered lists for related items and numbered lists only for ordered procedures.
+- Use task checkboxes for progress and verification status. Mark an item complete only when the stated work has been verified.
+- Keep Markdown tables consistent, with a header row and separator row.
+- Specify a language for fenced code blocks. Use fenced `mermaid` blocks for diagrams.
+- Do not use HTML page-break tags or other HTML solely for document layout.
+- Keep the README concise; use `docs/progress.md` as the detailed source of truth for day-by-day progress.
+- Distinguish clearly between planned, implemented, locally verified and CI-verified work. Do not describe implementation as verified unless the relevant checks have passed.
