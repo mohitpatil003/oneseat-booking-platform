@@ -306,7 +306,7 @@ Completed the initial requirements and architecture design, documented five arch
 
 ## Day 14 – Hold Hardening and Week 2 Retrospective
 
-**Status: Hold hardening tests, retrospective and booking retrieval API committed; local verification and release checks pending.**
+**Status: Completed and locally verified (December 22, 2026). GitHub Actions Booking Service CI passed (run #13).**
 
 **Implemented:**
 - Added an MVC test proving a valid four-seat hold request returns all four requested seat IDs.
@@ -318,15 +318,17 @@ Completed the initial requirements and architecture design, documented five arch
 - Added MVC, service unit and database integration coverage for successful retrieval, owner validation, missing bookings and returned seat IDs.
 - No database migration or Payment Service change is required; the existing four-seat validation and atomic Lua reservation remain in place.
 
-**Local verification required:**
-- [ ] Run the targeted hold controller and service tests.
-- [ ] Run the booking retrieval controller, service and database integration tests.
-- [ ] Run the Redis Testcontainers integration tests, including the concurrent overlapping-hold scenario.
-- [ ] Run the complete Booking Service Maven `clean verify` lifecycle.
-- [ ] Review the Booking Service GitHub Actions result for the API implementation commit.
-- [ ] After all required verification succeeds, create and push the annotated `v0.1` tag.
+**Verification completed locally by the project owner on December 22, 2026:**
+- [x] Ran the targeted hold controller and service tests.
+- [x] Ran the booking retrieval controller, service and database integration tests.
+- [x] Ran the Redis Testcontainers integration tests, including the concurrent overlapping-hold scenario.
+- [x] Ran the complete Booking Service Maven `clean verify` lifecycle.
+- [x] Confirmed GitHub Actions Booking Service CI passed (run #13) for the latest Day 14 implementation commit.
 
-**Day 14 outcome:** Hold hardening tests, owner-checked booking retrieval and the Week 2 review are recorded. Day 14 and the `v0.1` release remain pending until local verification and CI succeed.
+**Release follow-up (separate from Day 14 completion):**
+- [ ] Create and push the annotated `v0.1` tag after reviewing the release contents.
+
+**Day 14 outcome:** Completed and locally verified. Hold hardening, concurrent reservation protection, owner-checked booking retrieval, automated tests and the Week 2 retrospective are implemented and verified. The annotated `v0.1` release tag remains a separate release follow-up.
 
 ---
 
@@ -380,4 +382,4 @@ Completed the initial requirements and architecture design, documented five arch
 
 ### Week 2 outcome
 
-The Booking Service foundation now covers the event-to-hold-to-booking workflow, including durable seat protection and idempotent confirmation. The next implementation milestone is the Payment Service and its integration with Booking Service. The `v0.1` release is gated on successful Day 14 verification.
+The Booking Service foundation now covers the event-to-hold-to-booking workflow, including durable seat protection and idempotent confirmation. The next implementation milestone is Day 15 – implement the Payment Service and integrate it with Booking Service. The annotated `v0.1` tag remains a separate release follow-up.

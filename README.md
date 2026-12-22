@@ -14,7 +14,7 @@ The project focuses on backend engineering concepts such as concurrency control,
 > Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.  
 > Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
 > Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
-> Day 14 hardening tests, Week 2 retrospective and owner-checked booking retrieval API committed; local verification and the v0.1 release remain pending.
+> Day 14 completed and locally verified: four-seat hold hardening, concurrent reservation protection, owner-checked booking retrieval and Week 2 retrospective. Booking Service GitHub Actions CI passed (run #13). The annotated `v0.1` release tag remains a separate release follow-up.
 
 ---
 
