@@ -7,16 +7,7 @@ OneSeat is a backend-focused event seat-booking platform designed to handle conc
 
 The project focuses on backend engineering concepts such as concurrency control, database constraints, idempotency, distributed service communication, failure recovery, and performance testing.
 
-**Project status**
 
-- Architecture and design completed through Day 7.
-- Day 8 completed: Booking Service project foundation established.
-- Day 9 completed and verified: PostgreSQL schema, JPA entities, repositories and persistence integration tests.
-- Day 10 completed and locally verified: event APIs, validation, exception handling, OpenAPI documentation, correlation-ID handling and request-scoped logging.
-- Day 11 completed and locally verified: Redis seat holds, hold API and HTTP 409 handling.
-- Day 12 completed and locally verified: owner-checked Redis hold release, release API, automated tests and Booking Service CI.
-- Day 13 completed and locally verified: transactional booking confirmation, post-commit Redis cleanup, idempotency, database-enforced seat claims, conflict handling and concurrency tests.
-- Day 14 completed and locally verified: four-seat hold hardening, concurrent reservation protection, owner-checked booking retrieval and Week 2 retrospective. Booking Service GitHub Actions CI passed (run #13). The annotated `v0.1` release tag remains a separate release follow-up.
 ---
 
 ## Problem Statement
@@ -405,110 +396,29 @@ The key architecture decisions are recorded as ADRs:
 
 ## Current Project Status
 
-### In Progress — Week 2: Implementation
+### Week 1 – Requirements and Architecture
 
-- [x] Day 8: Created standalone Booking Service.
-- [x] Configured Java 21, Spring Boot 4.2.1 and Maven Wrapper.
-- [x] Established Booking Service package structure.
-- [x] Configured PostgreSQL, Redis and Kafka application properties.
-- [x] Prepared Docker Compose infrastructure.
-- [x] Day 9: Implemented initial Flyway database migration.
-- [x] Created booking-domain JPA entities.
-- [x] Implemented Spring Data JPA repositories.
-- [x] Configured PostgreSQL Testcontainers integration testing.
-- [x] Verified Event repository persistence and retrieval.
-- [x] Verified complete booking-service test suite.
-- [x] Verified Maven `clean verify`.
+**Status: Completed**
 
-**Day 9 outcome:** Booking Service persistence implementation and automated tests successfully verified.
+- [x] Day 1: Development environment and GitHub repository setup.
+- [x] Day 2: Requirements, personas, user stories and acceptance criteria.
+- [x] Day 3: Non-functional requirements, constraints and risk analysis.
+- [x] Day 4: System architecture, service boundaries and domain model.
+- [x] Day 5: Database design, constraints and API inventory.
+- [x] Day 6: OpenAPI specifications, Kafka event catalogue, sequence diagrams and failure modes.
+- [x] Day 7: Architecture Decision Records, MVP scope review and Week 1 retrospective.
 
-### Day 10 — Event APIs, Validation and Service Layer
+### Week 2 – Implementation
 
-**Status: Completed and locally verified (December 21, 2026).**
+**Status: In Progress**
 
-- [x] Introduced `EventService` and `SeatAvailabilityService` interfaces with separate implementations.
-- [x] Implemented `POST /events` to create events and generate seats.
-- [x] Implemented `GET /events` to list events; an empty collection returns an empty array.
-- [x] Preserved `GET /events/{eventId}/seats` for seat availability.
-- [x] Added MVC tests for event creation/listing, empty listing, invalid input, malformed JSON and seat availability.
-- [x] Added MVC coverage for consistent 400, 404, 500 and 503 error JSON responses and correlation-ID validation.
-- [x] Updated the endpoint inventory and Booking Service OpenAPI specification.
-- [x] Added request-scoped MDC correlation logging and cleanup.
-- [x] Configured the application log pattern to include the correlation ID.
-- [x] Added direct filter tests for generated/supplied IDs, invalid/duplicate IDs, Swagger/OpenAPI exclusions and MDC cleanup.
-- [x] Verified correlation ID generation when missing, preservation of a valid UUID and rejection of a malformed UUID.
-- [x] Ran the dedicated correlation filter tests and the complete Maven `clean verify` lifecycle locally.
-- [x] Verified Swagger UI and `/v3/api-docs` load without manually supplying a correlation ID.
-- [x] Verified event creation, event listing, seat retrieval, invalid-input handling and not-found handling locally.
-
-**Day 10 outcome:** Completed and locally verified. Event API implementation, service-layer separation, validation and error handling, OpenAPI updates, correlation-ID handling, request-scoped MDC logging, automated tests and documentation are committed.
-
-### Day 11 — Redis Seat Holds and Hold API
-
-**Status: Completed and locally verified (December 21, 2026).**
-
-- [x] Added Redis atomic seat-hold storage with a configurable five-minute TTL.
-- [x] Added the documented hold endpoint with request validation and HTTP 409 conflict handling.
-- [x] Added Redis integration, service and MVC tests.
-- [x] Ran the targeted Day 11 tests locally; all passed.
-- [x] Ran the complete Booking Service Maven `clean verify` lifecycle locally; it passed.
-- [x] Manually verified successful holds, competing-holder conflict, HELD availability status and reacquisition after expiration.
-
-**Day 11 outcome:** Completed and locally verified. See [`docs/progress.md`](docs/progress.md) for implementation and verification details.
-
-### Day 12 — Release and CI
-
-**Status: Completed and locally verified (December 21, 2026). GitHub Actions Booking Service CI passed.**
-
-- [x] Added owner-checked Redis Lua compare-and-delete release.
-- [x] Added `DELETE /holds/{holdToken}` with documented HTTP responses.
-- [x] Added Redis, service and MVC tests for release, ownership and stale-token safety.
-- [x] Added the Booking Service GitHub Actions workflow.
-- [x] Ran the targeted Redis, service and MVC release tests locally.
-- [x] Ran the complete Booking Service Maven `clean verify` lifecycle locally.
-- [x] Manually verified owner release (HTTP 204), wrong-owner rejection (HTTP 403), repeated release (HTTP 404), expiry and stale-token protection.
-- [x] Confirmed the Booking Service GitHub Actions workflow completed successfully.
-
-### Day 13 — Booking Confirmation
-
-**Status: Completed and locally verified (December 22, 2026). GitHub Actions Booking Service CI passed.**
-
-- Added `POST /bookings/confirm` with hold ownership, token validation and the minimum remaining-TTL rule.
-- Added transactional creation of a `PENDING` booking, durable booking-seat claims and the stored idempotency response.
-- Added PostgreSQL conflict handling; the active-seat partial unique index remains the final protection against double booking.
-- Redis hold cleanup runs only after the booking transaction commits. A cleanup failure does not undo a committed booking.
-- The development price is configurable with `BOOKING_PRICE_PER_SEAT_CENTS`; the default of 1000 cents per seat is a placeholder, not a business price.
-- Added integration coverage for successful confirmation and post-commit Redis cleanup, expired and wrong-token holds, wrong-owner holds, insufficient remaining TTL, idempotent replay and request-hash conflict, an existing `CONFIRMED` booking with an active seat claim, and a ten-thread database race after Redis state is removed.
-- Added MVC coverage for mapping database constraint violations to HTTP 409 `SEAT_UNAVAILABLE`.
-
-**Verification completed locally by the project owner on December 22, 2026:**
-- [x] Ran the focused booking confirmation integration and controller tests.
-- [x] Ran the complete Booking Service Maven `clean verify` lifecycle with Docker/Testcontainers available.
-- [x] Verified the ten-thread database race creates exactly one booking and one active seat claim after Redis hold state is removed.
-- [x] Verified the confirmation happy path, idempotent replay, conflicting idempotency request, expired/wrong-token/wrong-owner/insufficient-TTL holds and already-claimed seat behavior.
-- [x] Verified the confirmation API flow locally.
-- [x] Confirmed GitHub Actions Booking Service CI passed all 72 tests with zero failures and zero errors.
-
-**Day 13 outcome:** Completed and locally verified. Booking confirmation, transaction-safe persistence, post-commit Redis cleanup, idempotency, database-enforced seat uniqueness, HTTP conflict handling, automated tests and project documentation are implemented, tested and committed.
-
-### Day 14 — Hold Hardening and Week 2 Retrospective
-
-**Status: Completed and locally verified (December 22, 2026).**
-
-- [x] Added an MVC boundary test for a valid four-seat hold request.
-- [x] Added a service-layer test proving a five-seat request is rejected before repository or Redis access.
-- [x] Added a concurrent Redis integration test for two overlapping four-seat hold requests; it checks for one complete winner and no partial reservation by the losing request.
-- [x] Reviewed the Week 2 backlog and recorded the retrospective in `docs/progress.md`.
-- [x] Run the targeted controller, service and Redis integration tests locally.
-- [x] Run the complete Booking Service Maven `clean verify` lifecycle.
-- [ ] Publish the annotated `v0.1` tag after all required verification succeeds.
-
-**Day 14 outcome:** The existing hold implementation is retained; additional boundary and concurrency coverage passed local verification. Booking Service GitHub Actions CI also passed (run #13). The annotated `v0.1` release tag remains a separate release follow-up.
-
-### Next
-
-- [ ] Day 15: Implement the Payment Service foundation and idempotent simulated charge API.
-
+- [x] Day 8: Created standalone Booking Service with Java 21, Spring Boot 4.2.1, Maven Wrapper and local infrastructure.
+- [x] Day 9: Implemented Flyway database migration, JPA entities, repositories and PostgreSQL, Redis and Kafka integration tests.
+- [x] Day 10: Implemented event APIs, service-layer separation, validation, error handling, OpenAPI documentation and correlation-ID logging.
+- [x] Day 11: Implemented atomic Redis seat holds, five-minute TTL, hold API and HTTP 409 conflict handling.
+- [x] Day 12: Implemented owner-checked hold release, stale-token protection, automated tests and Booking Service CI.
+- [x] Day 13: Implemented transactional booking confirmation, idempotency, durable database seat claims and post-commit Redis cleanup.
+- [x] Day 14: Completed hold hardening, concurrent reservation protection, owner-checked booking retrieval and Week 2 retrospective.
 ---
 
 ## Scope and Future Work
@@ -565,31 +475,35 @@ The Booking Service is responsible for managing booking operations and seat rese
 
 ### Project Structure
 
+The package layout follows the service structure defined in [`docs/architecture.md`](docs/architecture.md). The tree below shows package directories only; it does not list individual Java classes or interfaces.
+
 ```text
 booking-service/
-├── src/
-│   ├── main/
-│   │   ├── java/com/oneseat/booking/
-│   │   │   ├── config/
-│   │   │   ├── controller/
-│   │   │   ├── service/
-│   │   │   │   ├── EventService.java
-│   │   │   │   ├── SeatAvailabilityService.java
-│   │   │   │   └── impl/
-│   │   │   │       ├── EventServiceImpl.java
-│   │   │   │       └── SeatAvailabilityServiceImpl.java
-│   │   │   ├── repository/
-│   │   │   ├── entity/
-│   │   │   ├── dto/
-│   │   │   ├── exception/
-│   │   │   ├── client/
-│   │   │   ├── messaging/
-│   │   │   └── BookingServiceApplication.java
-│   │   └── resources/
-│   │       ├── db/migration/
-│   │       └── application.yml
-│   └── test/
-└── pom.xml
+  src/
+    main/
+      java/com/oneseat/booking/
+        controller/
+        service/
+          impl/
+        dto/
+        entity/
+        repository/
+        mapper/
+        exception/
+        config/
+        common/
+        redis/
+        client/
+        messaging/
+      resources/
+        application.yml
+        db/migration/
+    test/
+      java/com/oneseat/booking/
+        controller/
+        service/
+        repository/
+  pom.xml
 ```
 
 ### Local Infrastructure
