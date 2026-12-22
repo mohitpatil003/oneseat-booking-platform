@@ -410,7 +410,7 @@ The key architecture decisions are recorded as ADRs:
 
 ### Week 2 – Implementation
 
-**Status: In Progress**
+**Status: Completed**
 
 - [x] Day 8: Created standalone Booking Service with Java 21, Spring Boot 4.2.1, Maven Wrapper and local infrastructure.
 - [x] Day 9: Implemented Flyway database migration, JPA entities, repositories and PostgreSQL, Redis and Kafka integration tests.
@@ -418,7 +418,7 @@ The key architecture decisions are recorded as ADRs:
 - [x] Day 11: Implemented atomic Redis seat holds, five-minute TTL, hold API and HTTP 409 conflict handling.
 - [x] Day 12: Implemented owner-checked hold release, stale-token protection, automated tests and Booking Service CI.
 - [x] Day 13: Implemented transactional booking confirmation, idempotency, durable database seat claims and post-commit Redis cleanup.
-- [x] Day 14: Completed hold hardening, concurrent reservation protection, owner-checked booking retrieval and Week 2 retrospective.
+- [x] Day 14: Completed hold hardening, concurrent reservation protection, owner-checked booking retrieval, Week 2 retrospective and the annotated `v0.1` release tag.
 ---
 
 ## Scope and Future Work

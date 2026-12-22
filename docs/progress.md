@@ -334,11 +334,9 @@ Completed the initial requirements and architecture design, documented five arch
 - [x] Ran the Redis Testcontainers integration tests, including the concurrent overlapping-hold scenario.
 - [x] Ran the complete Booking Service Maven `clean verify` lifecycle.
 - [x] Confirmed GitHub Actions Booking Service CI passed (run #13) for the latest Day 14 implementation commit.
+- [x] Created and pushed the annotated `v0.1` tag and verified that it points to the Week 2 release commit on `origin`.
 
-**Release follow-up (separate from Day 14 completion):**
-- [ ] Create and push the annotated `v0.1` tag after reviewing the release contents.
-
-**Day 14 Outcome:** Completed and locally verified. Hold hardening, concurrent reservation protection, owner-checked booking retrieval, automated tests and the Week 2 retrospective are implemented and verified. The annotated `v0.1` release tag remains a separate release follow-up.
+**Day 14 Outcome:** Completed and locally verified. Hold hardening, concurrent reservation protection, owner-checked booking retrieval, automated tests and the Week 2 retrospective are implemented and verified. The annotated `v0.1` release tag has been created and pushed to `origin`.
 
 ---
 
@@ -392,4 +390,4 @@ Completed the initial requirements and architecture design, documented five arch
 
 #### Week 2 Outcome
 
-The Booking Service foundation now covers the event-to-hold-to-booking workflow, including durable seat protection and idempotent confirmation. The next implementation milestone is Day 15 – implement the Payment Service and integrate it with Booking Service. The annotated `v0.1` tag remains a separate release follow-up.
+The 14-day Week 2 plan is complete. The Booking Service foundation covers the event-to-hold-to-booking workflow, including durable seat protection and idempotent confirmation. The annotated `v0.1` release tag has been created and pushed to `origin`. The next implementation milestone is Day 15 – implement the Payment Service and integrate it with Booking Service.
