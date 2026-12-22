@@ -276,7 +276,13 @@ The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](d
 | `POST` | `/events/{eventId}/holds` | Hold one to four seats |
 | `DELETE` | `/holds/{holdToken}` | Release a temporary hold |
 | `POST` | `/bookings/confirm` | Create a PENDING booking from a valid hold; payment is not initiated in Day 13 |
-| `GET` | `/bookings/{bookingId}` | Retrieve latest booking status and seat IDs; only the booking owner may access it |
+| `GET` | `/bookings/{bookingId}` | Retrieve latest booking status and seat IDs; compares the supplied development `userId` header with the owner |
+
+### Development identity and idempotency
+
+- The `userId` header is a development-only caller identifier. Booking and hold ownership checks compare this value with the stored owner, but the value is not authenticated and can be spoofed. Do not expose these APIs in production until JWT or equivalent authentication supplies the caller identity from a trusted security context.
+- For a confirmation retry, send the same `userId`, the same `Idempotency-Key`, and the identical request body. Surrounding whitespace on the identity and idempotency key is normalized. The idempotency scope is `(userId, endpoint, Idempotency-Key)`; a replay returns the original booking ID. A different key represents a different operation.
+- The current Booking Service confirmation endpoint creates a `PENDING` booking only. It does not invoke Payment Service or create a payment operation yet.
 
 ### payment-service — Port 8082
 

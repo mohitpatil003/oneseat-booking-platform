@@ -57,9 +57,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
     @Override
     public HoldResponse createHold(UUID eventId, String userId, CreateHoldRequest request) {
-        if (userId == null || userId.isBlank()) {
-            throw new InvalidHoldRequestException("userId must not be blank.");
-        }
+        String normalizedUserId = normalizeUserId(userId);
         if (request == null || request.seatIds() == null
                 || request.seatIds().isEmpty() || request.seatIds().size() > 4) {
             throw new InvalidHoldRequestException("A hold must contain between one and four seats.");
@@ -101,7 +99,7 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         String metadataJson = objectMapper.writeValueAsString(Map.of(
                 "holdToken", holdToken,
                 "eventId", eventId.toString(),
-                "userId", userId,
+                "userId", normalizedUserId,
                 "seatIds", requestedSeatIds.stream().map(UUID::toString).toList(),
                 "expiresAt", expiresAt.toString()));
 
@@ -116,11 +114,10 @@ public class SeatHoldServiceImpl implements SeatHoldService {
 
     @Override
     public void releaseHold(String holdToken, String userId) {
-        if (userId == null || userId.isBlank()) {
-            throw new InvalidHoldRequestException("userId must not be blank.");
-        }
+        String normalizedUserId = normalizeUserId(userId);
 
-        RedisSeatHoldStore.ReleaseResult result = redisSeatHoldStore.releaseHold(holdToken, userId);
+        RedisSeatHoldStore.ReleaseResult result =
+                redisSeatHoldStore.releaseHold(holdToken, normalizedUserId);
         switch (result) {
             case RELEASED -> {
                 // The controller returns HTTP 204 after this method completes.
@@ -128,6 +125,13 @@ public class SeatHoldServiceImpl implements SeatHoldService {
             case NOT_FOUND -> throw new ResourceNotFoundException("Hold not found or has expired.");
             case NOT_OWNER -> throw new HoldOwnershipException("Only the owner of a hold can release it.");
         }
+    }
+
+    private String normalizeUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new InvalidHoldRequestException("userId must not be blank.");
+        }
+        return userId.strip();
     }
 
 }

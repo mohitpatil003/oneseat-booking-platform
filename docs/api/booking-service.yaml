@@ -237,7 +237,7 @@ paths:
       tags:
         - Bookings
       summary: Retrieve the latest booking status (owner only)
-      description: Returns the latest persisted booking state and associated seat IDs. The required userId header must identify the booking owner.
+      description: Returns the latest persisted booking state and associated seat IDs. The required userId header is a development-only caller identifier, not authenticated identity; a caller can spoof it. Do not treat this check as production authorization until JWT or equivalent authentication is implemented.
       operationId: getBooking
       parameters:
         - name: bookingId
@@ -287,7 +287,7 @@ components:
       required: true
       schema:
         type: string
-      description: Caller identity. Authentication is out of scope for this version.
+      description: Development-only caller identifier used for hold and booking ownership comparisons. This header is not authenticated and can be spoofed; authentication is required before production exposure.
 
     IdempotencyKey:
       name: Idempotency-Key
@@ -297,8 +297,10 @@ components:
         type: string
         minLength: 1
       description: >
-        Unique key for booking confirmation. Reusing the same key with
-        a different request body returns HTTP 409.
+        Unique key for booking confirmation, scoped by userId and endpoint.
+        Clients must reuse the same key and identical request body for retries.
+        Reusing the same key with a different request body returns HTTP 409.
+        Keys are normalized by trimming surrounding whitespace.
 
     EventId:
       name: eventId

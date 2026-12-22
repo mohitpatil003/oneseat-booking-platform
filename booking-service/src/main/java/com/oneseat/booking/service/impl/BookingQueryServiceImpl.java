@@ -29,14 +29,12 @@ public class BookingQueryServiceImpl implements BookingQueryService {
     @Override
     @Transactional(readOnly = true)
     public BookingResponse getBooking(String userId, UUID bookingId) {
-        if (userId == null || userId.isBlank()) {
-            throw new InvalidHoldRequestException("userId must not be blank.");
-        }
+        String normalizedUserId = normalizeUserId(userId);
 
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking was not found."));
 
-        if (!booking.getUserId().equals(userId)) {
+        if (!booking.getUserId().equals(normalizedUserId)) {
             throw new BookingOwnershipException("The caller does not own this booking.");
         }
 
@@ -52,5 +50,12 @@ public class BookingQueryServiceImpl implements BookingQueryService {
                 booking.getAmountCents(),
                 booking.getStatus(),
                 booking.getCreatedAt());
+    }
+
+    private String normalizeUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new InvalidHoldRequestException("userId must not be blank.");
+        }
+        return userId.strip();
     }
 }

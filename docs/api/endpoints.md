@@ -7,8 +7,8 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 ## Common headers
 
 - `X-Correlation-Id`: carried on every request and every inter-service call.
-- `Idempotency-Key`: required on booking confirmation. Payment-service uses the booking ID as the charge idempotency key.
-- `userId`: supplied with hold and booking operations to identify the caller and verify ownership. It is a development identity header, not authentication; JWT authentication is out of scope.
+- `Idempotency-Key`: required on booking confirmation. Clients must reuse the same key and identical request body when retrying the same operation. The idempotency scope is `(userId, endpoint, idempotencyKey)`; a replay returns the original booking response. Payment-service will use the booking ID as its charge idempotency key when integrated.
+- `userId`: supplied with hold and booking operations as a development caller identifier. It is not authenticated. A caller can spoof this header, so the current ownership checks are not production-grade authorization; JWT or equivalent authentication is still required.
 
 ## booking-service - Port 8081
 
@@ -19,8 +19,8 @@ This is the Day 5 endpoint inventory. It records the planned REST endpoints and 
 | `GET`    | `/events/{eventId}/seats` | Return seat availability as `AVAILABLE`, `HELD` or `SOLD`.                                         |
 | `POST`   | `/events/{eventId}/holds` | Hold one to four seats for five minutes; the operation is all-or-nothing and returns a hold token. |
 | `DELETE` | `/holds/{holdToken}`      | Release a hold immediately after verifying its owner.                                              |
-| `POST`   | `/bookings/confirm`       | Create a PENDING booking and durable seat claims from a valid hold. Requires `Idempotency-Key`; payment is not called in Day 13. |
-| `GET`    | `/bookings/{bookingId}`   | Retrieve the latest persisted booking status and seat IDs; only the booking owner may access it (403 for another user, 404 when absent). |
+| `POST`   | `/bookings/confirm`       | Create a PENDING booking and durable seat claims from a valid hold. Reuse the same `Idempotency-Key` and body for retries; payment is not called in the current Booking Service implementation. |
+| `GET`    | `/bookings/{bookingId}`   | Retrieve latest persisted status and seat IDs; compares the supplied development `userId` header with the owner (403 on mismatch, 404 when absent). |
 
 ## payment-service - Port 8082
 

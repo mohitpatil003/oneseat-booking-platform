@@ -41,27 +41,46 @@ public class BookingConfirmationServiceImpl implements BookingConfirmationServic
 
     @Override
     public ConfirmationResult confirm(String userId, String idempotencyKey, ConfirmBookingRequest request) {
-        if (userId == null || userId.isBlank()) throw new InvalidHoldRequestException("userId must not be blank.");
-        if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 255) {
-            throw new InvalidHoldRequestException("Idempotency-Key must contain between one and 255 characters.");
-        }
+        String normalizedUserId = normalizeUserId(userId);
+        String normalizedIdempotencyKey = normalizeIdempotencyKey(idempotencyKey);
         if (request == null || request.holdToken() == null || request.holdToken().isBlank()) {
             throw new InvalidHoldRequestException("holdToken must not be blank.");
         }
 
         String requestHash = hashRequest(request);
-        IdempotencyRecordId recordId = new IdempotencyRecordId(userId, ENDPOINT, idempotencyKey);
+        IdempotencyRecordId recordId =
+                new IdempotencyRecordId(normalizedUserId, ENDPOINT, normalizedIdempotencyKey);
 
         // A completed replay remains valid after the temporary Redis hold is deleted.
+        // The key is scoped to the normalized caller, endpoint and client-supplied key.
         IdempotencyRecord existing = idempotencyRecordRepository.findById(recordId).orElse(null);
         if (existing != null) return replayOrConflict(existing, requestHash);
 
-        RedisSeatHoldStore.HoldDetails hold = redisSeatHoldStore.validateHold(request.holdToken(), userId);
+        RedisSeatHoldStore.HoldDetails hold =
+                redisSeatHoldStore.validateHold(request.holdToken(), normalizedUserId);
         BookingConfirmationTransactionService.TransactionResult result =
-                transactionService.createBooking(hold, idempotencyKey, requestHash);
+                transactionService.createBooking(hold, normalizedIdempotencyKey, requestHash);
 
-        if (!result.replayed()) releaseHoldAfterCommit(request.holdToken(), userId);
+        if (!result.replayed()) releaseHoldAfterCommit(request.holdToken(), normalizedUserId);
         return new ConfirmationResult(result.replayed() ? 200 : 201, result.response());
+    }
+
+    private String normalizeUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new InvalidHoldRequestException("userId must not be blank.");
+        }
+        return userId.strip();
+    }
+
+    private String normalizeIdempotencyKey(String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new InvalidHoldRequestException("Idempotency-Key must contain between one and 255 characters.");
+        }
+        String normalized = idempotencyKey.strip();
+        if (normalized.length() > 255) {
+            throw new InvalidHoldRequestException("Idempotency-Key must contain between one and 255 characters.");
+        }
+        return normalized;
     }
 
     private ConfirmationResult replayOrConflict(IdempotencyRecord record, String requestHash) {

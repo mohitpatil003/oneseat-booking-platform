@@ -52,7 +52,7 @@ class BookingQueryServiceImplTest {
         when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(booking));
         when(bookingSeatRepository.findById_BookingIdOrderById_SeatIdAsc(bookingId)).thenReturn(seats);
 
-        BookingResponse response = bookingQueryService.getBooking("user-one", bookingId);
+        BookingResponse response = bookingQueryService.getBooking("  user-one  ", bookingId);
 
         assertThat(response.bookingId()).isEqualTo(bookingId);
         assertThat(response.eventId()).isEqualTo(eventId);
