@@ -131,7 +131,11 @@ public class SeatHoldServiceImpl implements SeatHoldService {
         if (userId == null || userId.isBlank()) {
             throw new InvalidHoldRequestException("userId must not be blank.");
         }
-        return userId.strip();
+        String normalized = userId.strip();
+        if (normalized.length() > 255) {
+            throw new InvalidHoldRequestException("userId must not exceed 255 characters.");
+        }
+        return normalized;
     }
 
 }

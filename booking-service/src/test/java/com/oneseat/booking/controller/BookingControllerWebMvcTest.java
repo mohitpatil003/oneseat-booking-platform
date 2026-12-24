@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.sql.SQLException;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -81,10 +82,13 @@ class BookingControllerWebMvcTest {
     }
 
     @Test
-    void shouldMapDatabaseConstraintViolationTo409() throws Exception {
+    void shouldMapActiveSeatConstraintViolationTo409() throws Exception {
         when(bookingConfirmationService.confirm(
                 eq("user-one"), eq("idem-constraint"), eq(new ConfirmBookingRequest("event.token"))))
-                .thenThrow(new DataIntegrityViolationException("duplicate active seat claim"));
+                .thenThrow(new DataIntegrityViolationException("duplicate active seat claim",
+                        new org.hibernate.exception.ConstraintViolationException(
+                                "duplicate active seat claim", new SQLException("duplicate key"),
+                                "uq_booking_seats_active_seat")));
 
         mockMvc.perform(post("/bookings/confirm")
                         .header("X-Correlation-Id", CORRELATION_ID)
@@ -96,6 +100,26 @@ class BookingControllerWebMvcTest {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SEAT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
+    @Test
+    void shouldNotMapUnrelatedDatabaseConstraintViolationToSeatConflict() throws Exception {
+        when(bookingConfirmationService.confirm(
+                eq("user-one"), eq("idem-other-constraint"), eq(new ConfirmBookingRequest("event.token"))))
+                .thenThrow(new DataIntegrityViolationException("unrelated constraint violation",
+                        new org.hibernate.exception.ConstraintViolationException(
+                                "unrelated constraint violation", new SQLException("duplicate key"),
+                                "uq_events_name")));
+
+        mockMvc.perform(post("/bookings/confirm")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .header("userId", "user-one")
+                        .header("Idempotency-Key", "idem-other-constraint")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"holdToken\":\"event.token\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
     }
 

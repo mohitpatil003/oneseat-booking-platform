@@ -1,6 +1,6 @@
 package com.oneseat.booking.service;
 
-import com.oneseat.booking.AbstractIntegrationTest;
+import com.oneseat.booking.PostgresRedisIntegrationTest;
 import com.oneseat.booking.dto.booking.BookingResponse;
 import com.oneseat.booking.dto.booking.ConfirmBookingRequest;
 import com.oneseat.booking.entity.*;
@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest {
+class BookingConfirmationServiceIntegrationTest extends PostgresRedisIntegrationTest {
 
     @Autowired
     private BookingConfirmationService bookingConfirmationService;
@@ -146,7 +146,7 @@ class BookingConfirmationServiceIntegrationTest extends AbstractIntegrationTest 
                         "user-one", idempotencyKey, new ConfirmBookingRequest(firstToken));
 
         assertThat(first.httpStatus()).isEqualTo(201);
-        assertThat(replay.httpStatus()).isEqualTo(200);
+        assertThat(replay.httpStatus()).isEqualTo(201);
         assertThat(replay.booking()).isEqualTo(first.booking());
         assertThat(bookingRepository.findByEventIdAndStatus(firstEvent.eventId(), BookingStatus.PENDING))
                 .hasSize(1);

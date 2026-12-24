@@ -101,6 +101,36 @@ class EventControllerWebMvcTest {
     }
 
     @Test
+    void shouldRejectBlankEventName() throws Exception {
+        mockMvc.perform(post("/events")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "   ",
+                                  "startsAt": "2027-01-10T18:00:00Z",
+                                  "seatCount": 1
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldRejectEventNameLongerThan255Characters() throws Exception {
+        String eventName = "e".repeat(256);
+        String requestBody = "{\"name\":\"" + eventName
+                + "\",\"startsAt\":\"2027-01-10T18:00:00Z\",\"seatCount\":1}";
+
+        mockMvc.perform(post("/events")
+                        .header("X-Correlation-Id", CORRELATION_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
     void shouldRejectSeatCountOutsideAllowedRange() throws Exception {
         mockMvc.perform(post("/events")
                         .header("X-Correlation-Id", CORRELATION_ID)

@@ -52,7 +52,7 @@ public class BookingConfirmationTransactionService {
             throw new IdempotencyConflictException("The Idempotency-Key was already used with a different request.");
         }
         if (record.getResponseStatus() != null && record.getResponseBody() != null) {
-            return new TransactionResult(readResponse(record), true);
+            return new TransactionResult(readResponse(record), record.getResponseStatus(), true);
         }
         if (record.getResponseStatus() != null || record.getResponseBody() != null) {
             throw new IllegalStateException("The stored idempotency response is incomplete.");
@@ -75,7 +75,7 @@ public class BookingConfirmationTransactionService {
         record.complete(201, toStoredResponse(response));
         idempotencyRecordRepository.save(record);
         idempotencyRecordRepository.flush();
-        return new TransactionResult(response, false);
+        return new TransactionResult(response, 201, false);
     }
 
     private Map<String, Object> toStoredResponse(BookingResponse response) {
@@ -98,5 +98,5 @@ public class BookingConfirmationTransactionService {
         }
     }
 
-    public record TransactionResult(BookingResponse response, boolean replayed) {}
+    public record TransactionResult(BookingResponse response, int httpStatus, boolean replayed) {}
 }

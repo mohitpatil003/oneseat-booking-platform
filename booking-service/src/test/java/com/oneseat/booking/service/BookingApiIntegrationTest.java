@@ -1,6 +1,6 @@
 package com.oneseat.booking.service;
 
-import com.oneseat.booking.AbstractIntegrationTest;
+import com.oneseat.booking.PostgresRedisIntegrationTest;
 import com.oneseat.booking.dto.booking.BookingResponse;
 import com.oneseat.booking.dto.booking.ConfirmBookingRequest;
 import com.oneseat.booking.dto.event.CreateEventRequest;
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
-class BookingApiIntegrationTest extends AbstractIntegrationTest {
+class BookingApiIntegrationTest extends PostgresRedisIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -81,7 +81,7 @@ class BookingApiIntegrationTest extends AbstractIntegrationTest {
                         .header("Idempotency-Key", idempotencyKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andReturn();
         BookingResponse replay = objectMapper.readValue(
                 replayResult.getResponse().getContentAsString(), BookingResponse.class);
@@ -125,7 +125,7 @@ class BookingApiIntegrationTest extends AbstractIntegrationTest {
                         .header("Idempotency-Key", normalizedKey)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andReturn();
         BookingResponse replay = objectMapper.readValue(
                 replayResult.getResponse().getContentAsString(), BookingResponse.class);
@@ -139,6 +139,31 @@ class BookingApiIntegrationTest extends AbstractIntegrationTest {
 
         assertThat(bookingRepository.findByEventIdAndStatus(hold.eventId(), BookingStatus.PENDING))
                 .hasSize(1);
+    }
+
+    @Test
+    void shouldRejectUserIdsLongerThanTheDatabaseColumnLimit() throws Exception {
+        String userId = "u".repeat(256);
+
+        mockMvc.perform(post("/events/{eventId}/holds", UUID.randomUUID())
+                        .header("userId", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seatIds\":[\"" + UUID.randomUUID() + "\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+
+        mockMvc.perform(post("/bookings/confirm")
+                        .header("userId", userId)
+                        .header("Idempotency-Key", "long-user-id")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"holdToken\":\"event.token\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+
+        mockMvc.perform(get("/bookings/{bookingId}", UUID.randomUUID())
+                        .header("userId", userId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 
     private BookingResponse confirm(TestHold hold, String userId, String idempotencyKey) throws Exception {

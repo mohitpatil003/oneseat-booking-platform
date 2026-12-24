@@ -62,14 +62,18 @@ public class BookingConfirmationServiceImpl implements BookingConfirmationServic
                 transactionService.createBooking(hold, normalizedIdempotencyKey, requestHash);
 
         if (!result.replayed()) releaseHoldAfterCommit(request.holdToken(), normalizedUserId);
-        return new ConfirmationResult(result.replayed() ? 200 : 201, result.response());
+        return new ConfirmationResult(result.httpStatus(), result.response());
     }
 
     private String normalizeUserId(String userId) {
         if (userId == null || userId.isBlank()) {
             throw new InvalidHoldRequestException("userId must not be blank.");
         }
-        return userId.strip();
+        String normalized = userId.strip();
+        if (normalized.length() > 255) {
+            throw new InvalidHoldRequestException("userId must not exceed 255 characters.");
+        }
+        return normalized;
     }
 
     private String normalizeIdempotencyKey(String idempotencyKey) {
@@ -93,7 +97,7 @@ public class BookingConfirmationServiceImpl implements BookingConfirmationServic
         try {
             BookingResponse response = objectMapper.readValue(
                     objectMapper.writeValueAsString(record.getResponseBody()), BookingResponse.class);
-            return new ConfirmationResult(200, response);
+            return new ConfirmationResult(record.getResponseStatus(), response);
         } catch (Exception exception) {
             throw new IllegalStateException("The stored idempotency response cannot be read.", exception);
         }
