@@ -198,19 +198,13 @@ paths:
             schema:
               $ref: '#/components/schemas/ConfirmBookingRequest'
       responses:
-        '200':
-          description: Original booking result returned for an idempotent replay
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BookingResponse'
         '201':
           description: >
             Booking resource created with status PENDING and durable booking-seat
-            claims. Payment is not initiated by the Day 13 confirmation endpoint.
+            claims, or the original stored response returned for an identical
+            idempotent retry. Both paths return the original HTTP status and body.
+            Reusing the same key with a different request body returns HTTP 409
+            Conflict. Payment is not initiated by the current implementation.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'

@@ -267,13 +267,13 @@ The planned REST endpoint inventory is documented in [`docs/api/endpoints.md`](d
 | `GET` | `/events/{eventId}/seats` | Retrieve seat availability |
 | `POST` | `/events/{eventId}/holds` | Hold one to four seats |
 | `DELETE` | `/holds/{holdToken}` | Release a temporary hold |
-| `POST` | `/bookings/confirm` | Create a PENDING booking from a valid hold; payment is not initiated in Day 13 |
+| `POST` | `/bookings/confirm` | Create a PENDING booking from a valid hold; identical retries return the original stored HTTP 201 response, and conflicting key reuse returns HTTP 409. Payment is not initiated by the current implementation. |
 | `GET` | `/bookings/{bookingId}` | Retrieve latest booking status and seat IDs; compares the supplied development `userId` header with the owner |
 
 ### Development identity and idempotency
 
 - The `userId` header is a development-only caller identifier. Booking and hold ownership checks compare this value with the stored owner, but the value is not authenticated and can be spoofed. Do not expose these APIs in production until JWT or equivalent authentication supplies the caller identity from a trusted security context.
-- For a confirmation retry, send the same `userId`, the same `Idempotency-Key`, and the identical request body. Surrounding whitespace on the identity and idempotency key is normalized. The idempotency scope is `(userId, endpoint, Idempotency-Key)`; a replay returns the original booking ID. A different key represents a different operation.
+- For a confirmation retry, send the same `userId`, the same `Idempotency-Key`, and the identical request body. Surrounding whitespace on the identity and idempotency key is normalized. The idempotency scope is `(userId, endpoint, Idempotency-Key)`. An identical retry returns the original stored HTTP 201 status and response body, including after the Redis hold has been released. Reusing the same key with a different request body returns HTTP 409 Conflict. A different key represents a different operation.
 - The current Booking Service confirmation endpoint creates a `PENDING` booking only. It does not invoke Payment Service or create a payment operation yet.
 
 ### payment-service — Port 8082
@@ -419,6 +419,13 @@ The key architecture decisions are recorded as ADRs:
 - [x] Day 12: Implemented owner-checked hold release, stale-token protection, automated tests and Booking Service CI.
 - [x] Day 13: Implemented transactional booking confirmation, idempotency, durable database seat claims and post-commit Redis cleanup.
 - [x] Day 14: Completed hold hardening, concurrent reservation protection, owner-checked booking retrieval, Week 2 retrospective and the annotated `v0.1` release tag.
+
+### Week 3 – Implementation
+
+**Status: In Progress**
+
+- [x] Day 15: Implemented persisted booking-confirmation idempotency, original response replay, conflicting-request rejection and duplicate/concurrent request tests.
+- [ ] Day 16: Payment Service initial setup.
 ---
 
 ## Scope and Future Work

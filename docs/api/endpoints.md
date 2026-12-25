@@ -7,7 +7,7 @@ This inventory records the current Booking Service API surface and its implement
 ## Common headers
 
 - `X-Correlation-Id`: optional on inbound requests; when omitted or blank, Booking Service generates a UUID. A malformed UUID or duplicate header returns HTTP 400 with `INVALID_CORRELATION_ID`. The response includes the effective ID in the `X-Correlation-Id` header and error body.
-- `Idempotency-Key`: required on booking confirmation. Clients must reuse the same key and identical request body when retrying the same operation. The idempotency scope is `(userId, endpoint, idempotencyKey)`; a replay returns the original booking response. Payment-service will use the booking ID as its charge idempotency key when integrated.
+- `Idempotency-Key`: required on booking confirmation. Clients must reuse the same key and identical request body when retrying the same operation. The idempotency scope is `(userId, endpoint, idempotencyKey)`. An identical retry returns the original stored HTTP 201 response and body, including after the Redis hold has been released; reusing the same key with a different request body returns HTTP 409. Payment-service will use the booking ID as its charge idempotency key when integrated.
 - `userId`: supplied with hold and booking operations as a development caller identifier. It is not authenticated. A caller can spoof this header, so the current ownership checks are not production-grade authorization; JWT or equivalent authentication is still required.
 
 ## booking-service - Port 8081
@@ -19,7 +19,7 @@ This inventory records the current Booking Service API surface and its implement
 | `GET`    | `/events/{eventId}/seats` | Return seat availability as `AVAILABLE`, `HELD` or `SOLD`. | `200`, `400`, `404`, `500`, `503` |
 | `POST`   | `/events/{eventId}/holds` | Hold one to four seats for five minutes; the operation is all-or-nothing and returns a hold token. | `201`, `400`, `404`, `409`, `500`, `503` |
 | `DELETE` | `/holds/{holdToken}`      | Release a hold immediately after verifying its owner. | `204`, `400`, `403`, `404`, `500`, `503` |
-| `POST`   | `/bookings/confirm`       | Create a PENDING booking from a valid hold; payment is not called yet. Same-key/same-body retry returns the original booking. | `200`, `201`, `400`, `403`, `404`, `409`, `500`, `503` |
+| `POST`   | `/bookings/confirm`       | Create a PENDING booking from a valid hold; payment is not called yet. Same-key/same-body retries return the original stored HTTP 201 response; changed bodies with the same key return HTTP 409. | `201`, `400`, `403`, `404`, `409`, `500`, `503` |
 | `GET`    | `/bookings/{bookingId}`   | Retrieve latest persisted status and seat IDs; caller must match the development `userId` owner. | `200`, `400`, `403`, `404`, `500`, `503` |
 
 ## Booking Service operational endpoints

@@ -330,7 +330,7 @@ Completed the initial requirements and architecture design, documented five arch
 
 **Day 14 Outcome:** Completed and locally verified. Hold hardening, concurrent reservation protection, owner-checked booking retrieval, automated tests and project documentation are implemented and verified. The annotated `v0.1` release tag has been created and pushed to `origin`.
 
-**Next:** Day 15 – Implement the Payment Service and integrate it with Booking Service.
+**Next:** Day 15 – Idempotency Keys.
 
 ---
 
@@ -371,3 +371,32 @@ Completed the initial requirements and architecture design, documented five arch
 
 Completed the Booking Service foundation, including event and seat APIs, atomic Redis holds, owner-checked hold release, transactional booking confirmation, idempotency, durable seat claims and owner-checked booking retrieval. Automated tests and Booking Service CI were verified, and the annotated `v0.1` release tag was created and pushed.
 
+---
+
+## Week 3 – Implementation
+
+**Focus:** Complete the remaining Booking Service work and continue with Payment Service implementation according to the development schedule.
+
+### Day 15 – Idempotency Keys
+
+**Completed:**
+- [x] Required the `Idempotency-Key` header on `POST /bookings/confirm`.
+- [x] Scoped booking confirmation idempotency by `(userId, endpoint, idempotencyKey)`.
+- [x] Persisted the request hash and original HTTP response status and body in PostgreSQL.
+- [x] Returned the original stored response for the same idempotency key and identical request body, including after the Redis hold was released.
+- [x] Rejected reuse of the same key with a different request body using HTTP 409 `IDEMPOTENCY_CONFLICT`.
+- [x] Added automated coverage for duplicate requests, conflicting request bodies, missing idempotency headers and concurrent requests.
+- [x] Ensured repeated or concurrent confirmation requests do not create duplicate bookings or active booking-seat claims.
+
+**Verification:** Completed and locally verified.
+- [x] Ran the targeted booking confirmation integration, booking API and controller tests; all passed.
+- [x] Ran `.mvnw.cmd clean verify` from `booking-service`; the complete Maven verification lifecycle passed.
+- [x] Verified a same-key/same-body retry returns the original HTTP 201 response and booking ID.
+- [x] Verified reusing the same key with a different request body returns HTTP 409.
+- [x] Verified concurrent requests with the same idempotency key create only one booking.
+- [x] Verified an identical retry succeeds even after the original Redis hold has been released.
+- [x] Verified a missing `Idempotency-Key` header is rejected with HTTP 400.
+
+**Day 15 Outcome:** Completed and locally verified. Booking confirmation now uses persisted idempotency records, replays the original response for identical retries, rejects conflicting reuse and safely handles duplicate and concurrent requests.
+
+**Next:** Day 16 – Payment Service initial setup.
