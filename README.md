@@ -424,7 +424,7 @@ The key architecture decisions are recorded as ADRs:
 
 **Status: In Progress**
 
-- [x] Day 15: Implemented persisted booking-confirmation idempotency, original response replay, conflicting-request rejection and duplicate/concurrent request tests.
+- [x] Day 15: Implemented required Idempotency-Key handling, persisted request hashes, original HTTP 201 response replay, HTTP 409 conflict handling, and duplicate/concurrent confirmation tests.
 - [ ] Day 16: Payment Service initial setup.
 ---
 
