@@ -397,6 +397,6 @@ Completed the Booking Service foundation, including event and seat APIs, atomic 
 - [x] Verified an identical retry succeeds even after the original Redis hold has been released.
 - [x] Verified a missing `Idempotency-Key` header is rejected with HTTP 400.
 
-**Day 15 Outcome:** Completed and locally verified. Booking confirmation now uses persisted idempotency records, replays the original response for identical retries, rejects conflicting reuse and safely handles duplicate and concurrent requests.
+**Day 15 Outcome:** Completed and locally verified. Booking confirmation persists idempotency records, replays the original HTTP 201 response for identical retries, returns HTTP 409 for conflicting requests, and prevents duplicate bookings during concurrent retries.
 
 **Next:** Day 16 – Payment Service initial setup.
