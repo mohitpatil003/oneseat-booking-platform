@@ -393,7 +393,7 @@ Completed the Booking Service foundation, including event and seat APIs, atomic 
 - [x] Ran `.mvnw.cmd clean verify` from `booking-service`; the complete Maven verification lifecycle passed.
 - [x] Verified a same-key/same-body retry returns the original HTTP 201 response and booking ID.
 - [x] Verified reusing the same key with a different request body returns HTTP 409.
-- [x] Verified concurrent requests with the same idempotency key create only one booking.
+- [x] Verified concurrent requests with the same idempotency key return the same booking response, create exactly one booking and retain only one active booking-seat claim.
 - [x] Verified an identical retry succeeds even after the original Redis hold has been released.
 - [x] Verified a missing `Idempotency-Key` header is rejected with HTTP 400.
 
